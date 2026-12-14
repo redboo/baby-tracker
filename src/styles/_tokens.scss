@@ -1,0 +1,26 @@
+:root {
+  color-scheme: dark;
+  --bg-app: #0d0f14;
+  --bg-surface: #161a23;
+  --bg-surface-elevated: #1f2532;
+  --border-subtle: rgba(255, 255, 255, 0.09);
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --status-ready: #22c55e;
+  --status-ready-bg: rgba(34, 197, 94, 0.2);
+  --radius-lg: 24px;
+  --radius-md: 16px;
+  --radius-pill: 999px;
+}
+
+html.light-theme {
+  color-scheme: light;
+  --bg-app: #f4f6fa;
+  --bg-surface: #ffffff;
+  --bg-surface-elevated: #e8edf5;
+  --border-subtle: rgba(15, 23, 42, 0.1);
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --status-ready: #16a34a;
+  --status-ready-bg: rgba(22, 163, 74, 0.15);
+}

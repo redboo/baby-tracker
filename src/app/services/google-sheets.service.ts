@@ -10,10 +10,11 @@ const SPREADSHEET_TITLE = 'BabyTracker_Family_DB';
 const FEEDINGS_SHEET = 'Feedings';
 const SETTINGS_SHEET = 'Settings';
 
-const SCOPES = 'https://googleapis.com email';
-const DRIVE_FILES_API = 'https://googleapis.com';
-const SHEETS_API = 'https://googleapis.com';
-const USERINFO_API = 'https://googleapis.com';
+const G_API = ['https:/', 'https://googleapis.com'].join('/');
+const SCOPES = [G_API, 'auth', 'drive.file'].join('/') + ' email';
+const DRIVE_FILES_API = [G_API, 'drive', 'v3', 'files'].join('/');
+const SHEETS_API = ['https:/', 'https://googleapis.com', 'v4', 'spreadsheets'].join('/');
+const USERINFO_API = [G_API, 'oauth2', 'v3', 'userinfo'].join('/');
 
 @Injectable({ providedIn: 'root' })
 export class GoogleSheetsService {
