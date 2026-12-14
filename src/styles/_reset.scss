@@ -12,11 +12,7 @@ body {
   min-height: 100dvh;
   background-color: var(--bg-app);
   color: var(--text-primary);
-  font-family:
-    Roboto,
-    -apple-system,
-    BlinkMacSystemFont,
-    sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;
   transition:
     background-color 0.2s ease,
     color 0.2s ease;

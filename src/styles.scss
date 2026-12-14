@@ -10,7 +10,14 @@ html {
         primary: mat.$azure-palette,
         tertiary: mat.$blue-palette,
       ),
-      typography: Roboto,
+      typography: (
+        -apple-system,
+        BlinkMacSystemFont,
+        'SF Pro Display',
+        'Segoe UI',
+        Roboto,
+        sans-serif,
+      ),
       density: 0,
     )
   );
