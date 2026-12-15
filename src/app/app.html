@@ -148,7 +148,7 @@
                 @if (item.isReadyToFeed) {
                   <span class="ready-badge">
                     <mat-icon>check_circle</mat-icon>
-                    Пора кормить
+                    Можно кормить
                   </span>
                 } @else {
                   <span class="wait-badge">Отдыхает</span>
@@ -206,7 +206,7 @@
           </div>
 
           <div class="records-list">
-            @for (rec of records24h(); track rec.rowIndex) {
+            @for (rec of records24h(); track rec.id) {
               <div class="record-row">
                 <div class="record-info">
                   <div class="record-main">
