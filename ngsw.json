@@ -1,6 +1,6 @@
 {
   "configVersion": 1,
-  "timestamp": 1797307747995,
+  "timestamp": 1797312244329,
   "index": "/baby-tracker/index.html",
   "assetGroups": [
     {
@@ -52,7 +52,7 @@
     "/baby-tracker/icons/icon-96x96.png": "7fb8f59c30ce2ff12c700321a0b39e14b3dc8f95",
     "/baby-tracker/index.html": "0a22af01c59f0c4f15b2aef3e213c63c9f143e64",
     "/baby-tracker/main-PUW56KFL.js": "f0eabba65440ddb5535d3e9a3f68126726d57920",
-    "/baby-tracker/manifest.webmanifest": "faa94189469ab4e19302183aa6ee1fc0c017a520",
+    "/baby-tracker/manifest.webmanifest": "fb9e71ac56d681476ab16f8939dfa09c9c70cb8c",
     "/baby-tracker/styles-F2GZOFIK.css": "bc6f900d7a0c86f6612e2f789105ffff9115c64e"
   },
   "navigationUrls": [

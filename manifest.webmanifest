@@ -1,6 +1,8 @@
 {
   "name": "baby-tracker",
   "short_name": "baby-tracker",
+  "theme_color": "#0d0f14",
+  "background_color": "#0d0f14",
   "display": "standalone",
   "scope": "./",
   "start_url": "./",
