@@ -1,0 +1,67 @@
+<div class="sheet-backdrop" (click)="closeSheet.emit()">
+  <div
+    class="bottom-sheet"
+    (click)="$event.stopPropagation()"
+    [style.--baby-accent]="baby().accentColor"
+  >
+    <div class="sheet-handle"></div>
+
+    <div class="sheet-header">
+      <h3>{{ baby().name }}</h3>
+      <button mat-icon-button (click)="closeSheet.emit()">
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+
+    <div class="sheet-block">
+      <div class="block-label">
+        Время: <strong>{{ feedingTimeFormatted() }}</strong>
+      </div>
+      <div class="time-controls">
+        <button type="button" class="chip-btn" (click)="shiftTime.emit(-15)">-15м</button>
+        <button type="button" class="chip-btn" (click)="shiftTime.emit(-5)">-5м</button>
+        <button
+          type="button"
+          class="chip-btn"
+          [class.selected]="timeOffsetMinutes() === 0"
+          (click)="resetTime.emit()"
+        >
+          Сейчас
+        </button>
+        <button type="button" class="chip-btn" (click)="shiftTime.emit(5)">+5м</button>
+      </div>
+    </div>
+
+    <div class="sheet-block">
+      <div class="block-label">Объём смеси / молока (мл)</div>
+      <div class="volume-chips">
+        @for (vol of volumePresets(); track vol) {
+          <button
+            type="button"
+            class="chip-btn"
+            [class.selected]="selectedVolume() === vol"
+            (click)="volumeChange.emit(vol)"
+          >
+            {{ vol }} мл
+          </button>
+        }
+      </div>
+      <input
+        type="number"
+        class="text-input volume-custom"
+        [ngModel]="selectedVolume()"
+        (ngModelChange)="volumeChange.emit($event)"
+        placeholder="Другой объём (мл)"
+      />
+    </div>
+
+    <button
+      mat-flat-button
+      class="primary-full-btn submit-feeding-btn"
+      (click)="submitFeeding.emit()"
+      [disabled]="isLoading()"
+    >
+      Записать {{ selectedVolume() }} мл
+    </button>
+  </div>
+</div>

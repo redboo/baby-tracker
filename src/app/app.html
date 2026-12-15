@@ -38,12 +38,14 @@
   <!-- ЭКРАН 1: Вход -->
   @if (!sheets.isAuthenticated()) {
     <main class="center-screen">
-      <div class="hero-card">
+      <div class="hero-card panel-card">
         <div class="hero-badge">
           <mat-icon>local_drink</mat-icon>
         </div>
         <h1>Трекер кормлений</h1>
-        <p>Общая таблица для обоих родителей с синхронизацией в реальном времени</p>
+        <p class="subtitle">
+          Общая таблица для обоих родителей с синхронизацией в реальном времени
+        </p>
 
         <button mat-flat-button class="google-btn" (click)="sheets.login()">
           <mat-icon>login</mat-icon>
@@ -56,73 +58,20 @@
   <!-- ЭКРАН 2: Первичная настройка или Настройки семьи -->
   @else if (sheets.needsOnboarding() || activeTab() === 'settings') {
     <main class="content-area">
-      <section class="panel-card">
-        <h2>Кто сегодня кушает?</h2>
-        <p class="subtitle">Укажите имена малышей (от 1 до 5). Цвета назначятся автоматически.</p>
-
-        <div class="children-inputs">
-          @for (name of draftNames(); track $index) {
-            <div class="input-row">
-              <input
-                type="text"
-                class="text-input"
-                [placeholder]="'Имя ребёнка ' + ($index + 1)"
-                [ngModel]="name"
-                (ngModelChange)="updateDraftName($index, $event)"
-              />
-              @if (draftNames().length > 1) {
-                <button
-                  mat-icon-button
-                  (click)="removeDraftChildField($index)"
-                  aria-label="Удалить"
-                >
-                  <mat-icon>close</mat-icon>
-                </button>
-              }
-            </div>
-          }
-        </div>
-
-        @if (draftNames().length < 5) {
-          <button mat-stroked-button class="add-child-btn" (click)="addDraftChildField()">
-            <mat-icon>add</mat-icon>
-            Добавить ребёнка
-          </button>
-        }
-
-        <button
-          mat-flat-button
-          class="primary-full-btn"
-          (click)="saveBabiesSetup()"
-          [disabled]="sheets.isLoading()"
-        >
-          Сохранить малышей
-        </button>
-      </section>
-
-      <section class="panel-card">
-        <h3>Доступ для второго родителя</h3>
-        <p class="subtitle">
-          Введите Gmail супруги или супруга, чтобы открыть общую базу кормлений.
-        </p>
-        <div class="input-row">
-          <input
-            type="email"
-            class="text-input"
-            placeholder="partner@gmail.com"
-            [ngModel]="partnerEmail()"
-            (ngModelChange)="partnerEmail.set($event)"
-          />
-          <button mat-flat-button (click)="invitePartner()">Открыть</button>
-        </div>
-      </section>
-
-      <div class="settings-footer">
-        @if (!sheets.needsOnboarding()) {
-          <button mat-stroked-button (click)="activeTab.set('dashboard')">Назад к карточкам</button>
-        }
-        <button mat-button color="warn" (click)="sheets.logout()">Выйти из аккаунта</button>
-      </div>
+      <app-settings-tab
+        [draftNames]="draftNames()"
+        [partnerEmail]="partnerEmail()"
+        [isLoading]="sheets.isLoading()"
+        [needsOnboarding]="sheets.needsOnboarding()"
+        (nameChange)="updateDraftName($event.index, $event.value)"
+        (addChild)="addDraftChildField()"
+        (removeChild)="removeDraftChildField($event)"
+        (saveBabies)="saveBabiesSetup()"
+        (partnerEmailChange)="partnerEmail.set($event)"
+        (invitePartner)="invitePartner()"
+        (backToDashboard)="activeTab.set('dashboard')"
+        (logout)="sheets.logout()"
+      />
     </main>
   }
 
@@ -132,102 +81,20 @@
       @if (activeTab() === 'dashboard') {
         <div class="babies-stack">
           @for (item of dashboardItems(); track item.baby.id) {
-            <article
-              class="baby-card"
-              [class.is-ready]="item.isReadyToFeed"
-              [style.--baby-accent]="item.baby.accentColor"
-              [style.--baby-tint]="item.baby.bgTint"
-              (click)="openQuickLog(item.baby)"
-            >
-              <div class="card-top">
-                <div>
-                  <span class="color-dot"></span>
-                  <h2 class="baby-name">{{ item.baby.name }}</h2>
-                </div>
-
-                @if (item.isReadyToFeed) {
-                  <span class="ready-badge">
-                    <mat-icon>check_circle</mat-icon>
-                    Можно кормить
-                  </span>
-                } @else {
-                  <span class="wait-badge">Отдыхает</span>
-                }
-              </div>
-
-              <div class="card-timer">{{ item.elapsedText }}</div>
-
-              <div class="card-meta">
-                @if (item.lastRecord) {
-                  <span
-                    >{{ item.lastRecord.timeDisplay }} •
-                    <strong>{{ item.lastRecord.volumeMl }} мл</strong></span
-                  >
-                } @else {
-                  <span>Нажмите, чтобы записать первое кормление</span>
-                }
-                <span class="total-day">За 24ч: {{ item.total24hMl }} мл</span>
-              </div>
-            </article>
+            <app-baby-card [item]="item" (selectBaby)="openQuickLog($event)" />
           }
         </div>
       }
 
       @if (activeTab() === 'history') {
-        <section class="history-section">
-          <div class="summary-strip">
-            @for (item of dashboardItems(); track item.baby.id) {
-              <div class="summary-chip" [style.--baby-accent]="item.baby.accentColor">
-                <span class="dot"></span>
-                <span
-                  >{{ item.baby.name }}: <strong>{{ item.total24hMl }} мл</strong></span
-                >
-              </div>
-            }
-          </div>
-
-          <div class="filter-pills">
-            <button
-              class="pill-btn"
-              [class.active]="historyFilterBabyId() === 'all'"
-              (click)="historyFilterBabyId.set('all')"
-            >
-              Все
-            </button>
-            @for (b of sheets.babies(); track b.id) {
-              <button
-                class="pill-btn"
-                [class.active]="historyFilterBabyId() === b.id"
-                (click)="historyFilterBabyId.set(b.id)"
-              >
-                {{ b.name }}
-              </button>
-            }
-          </div>
-
-          <div class="records-list">
-            @for (rec of records24h(); track rec.id) {
-              <div class="record-row">
-                <div class="record-info">
-                  <div class="record-main">
-                    <strong>{{ rec.babyName }}</strong> — {{ rec.volumeMl }} мл
-                  </div>
-                  <div class="record-sub">
-                    {{ rec.timeDisplay }} ({{ rec.dateDisplay }})
-                    @if (rec.createdByEmail) {
-                      • {{ rec.createdByEmail.split('@')[0] }}
-                    }
-                  </div>
-                </div>
-                <button mat-icon-button (click)="askRemoveRecord(rec)" aria-label="Удалить запись">
-                  <mat-icon>delete_outline</mat-icon>
-                </button>
-              </div>
-            } @empty {
-              <p class="empty-text">За последние 24 часа записей пока нет</p>
-            }
-          </div>
-        </section>
+        <app-history-tab
+          [dashboardItems]="dashboardItems()"
+          [babies]="sheets.babies()"
+          [records]="records24h()"
+          [filterBabyId]="historyFilterBabyId()"
+          (filterChange)="historyFilterBabyId.set($event)"
+          (removeRecord)="askRemoveRecord($event)"
+        />
       }
     </main>
 
@@ -254,74 +121,21 @@
 
   <!-- Выезжающая шторка быстрого ввода -->
   @if (selectedBaby(); as baby) {
-    <div class="sheet-backdrop" (click)="closeQuickLog()">
-      <div
-        class="bottom-sheet"
-        (click)="$event.stopPropagation()"
-        [style.--baby-accent]="baby.accentColor"
-      >
-        <div class="sheet-handle"></div>
-
-        <div class="sheet-header">
-          <h3>{{ baby.name }}</h3>
-          <button mat-icon-button (click)="closeQuickLog()">
-            <mat-icon>close</mat-icon>
-          </button>
-        </div>
-
-        <div class="sheet-block">
-          <div class="block-label">
-            Время: <strong>{{ feedingTimeFormatted() }}</strong>
-          </div>
-          <div class="time-controls">
-            <button type="button" class="chip-btn" (click)="shiftTime(-15)">-15м</button>
-            <button type="button" class="chip-btn" (click)="shiftTime(-5)">-5м</button>
-            <button
-              type="button"
-              class="chip-btn"
-              [class.selected]="timeOffsetMinutes() === 0"
-              (click)="timeOffsetMinutes.set(0)"
-            >
-              Сейчас
-            </button>
-            <button type="button" class="chip-btn" (click)="shiftTime(5)">+5м</button>
-          </div>
-        </div>
-
-        <div class="sheet-block">
-          <div class="block-label">Объём смеси / молока (мл)</div>
-          <div class="volume-chips">
-            @for (vol of volumePresets; track vol) {
-              <button
-                type="button"
-                class="chip-btn"
-                [class.selected]="selectedVolume() === vol"
-                (click)="selectedVolume.set(vol)"
-              >
-                {{ vol }} мл
-              </button>
-            }
-          </div>
-          <input
-            type="number"
-            class="text-input volume-custom"
-            [ngModel]="selectedVolume()"
-            (ngModelChange)="selectedVolume.set($event)"
-            placeholder="Другой объём (мл)"
-          />
-        </div>
-
-        <button
-          mat-flat-button
-          class="primary-full-btn submit-feeding-btn"
-          (click)="submitFeeding()"
-          [disabled]="sheets.isLoading()"
-        >
-          Записать {{ selectedVolume() }} мл
-        </button>
-      </div>
-    </div>
+    <app-quick-log-sheet
+      [baby]="baby"
+      [feedingTimeFormatted]="feedingTimeFormatted()"
+      [timeOffsetMinutes]="timeOffsetMinutes()"
+      [selectedVolume]="selectedVolume()"
+      [volumePresets]="volumePresets"
+      [isLoading]="sheets.isLoading()"
+      (closeSheet)="closeQuickLog()"
+      (shiftTime)="shiftTime($event)"
+      (resetTime)="timeOffsetMinutes.set(0)"
+      (volumeChange)="selectedVolume.set($event)"
+      (submitFeeding)="submitFeeding()"
+    />
   }
+
   <!-- Диалог подтверждения удаления -->
   @if (recordToDelete(); as rec) {
     <div class="sheet-backdrop" (click)="cancelRemoveRecord()">

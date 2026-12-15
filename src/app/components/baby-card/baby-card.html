@@ -1,0 +1,38 @@
+@let data = item();
+<article
+  class="baby-card"
+  [class.is-ready]="data.isReadyToFeed"
+  [style.--baby-accent]="data.baby.accentColor"
+  [style.--baby-tint]="data.baby.bgTint"
+  (click)="selectBaby.emit(data.baby)"
+>
+  <div class="card-top">
+    <div>
+      <span class="color-dot"></span>
+      <h2 class="baby-name">{{ data.baby.name }}</h2>
+    </div>
+
+    @if (data.isReadyToFeed) {
+      <span class="ready-badge">
+        <mat-icon>check_circle</mat-icon>
+        Можно кормить
+      </span>
+    } @else {
+      <span class="wait-badge">Отдыхает</span>
+    }
+  </div>
+
+  <div class="card-timer">{{ data.elapsedText }}</div>
+
+  <div class="card-meta">
+    @if (data.lastRecord) {
+      <span
+        >{{ data.lastRecord.timeDisplay }} •
+        <strong>{{ data.lastRecord.volumeMl }} мл</strong></span
+      >
+    } @else {
+      <span>Нажмите, чтобы записать первое кормление</span>
+    }
+    <span class="total-day">За 24ч: {{ data.total24hMl }} мл</span>
+  </div>
+</article>

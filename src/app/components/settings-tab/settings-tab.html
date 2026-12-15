@@ -1,0 +1,61 @@
+<section class="panel-card">
+  <h2>Кто сегодня кушает?</h2>
+  <p class="subtitle">Укажите имена малышей (от 1 до 5). Цвета назначятся автоматически.</p>
+
+  <div class="children-inputs">
+    @for (name of draftNames(); track $index) {
+      <div class="input-row">
+        <input
+          type="text"
+          class="text-input"
+          [placeholder]="'Имя ребёнка ' + ($index + 1)"
+          [ngModel]="name"
+          (ngModelChange)="nameChange.emit({ index: $index, value: $event })"
+        />
+        @if (draftNames().length > 1) {
+          <button mat-icon-button (click)="removeChild.emit($index)" aria-label="Удалить">
+            <mat-icon>close</mat-icon>
+          </button>
+        }
+      </div>
+    }
+  </div>
+
+  @if (draftNames().length < 5) {
+    <button mat-stroked-button class="add-child-btn" (click)="addChild.emit()">
+      <mat-icon>add</mat-icon>
+      Добавить ребёнка
+    </button>
+  }
+
+  <button
+    mat-flat-button
+    class="primary-full-btn"
+    (click)="saveBabies.emit()"
+    [disabled]="isLoading()"
+  >
+    Сохранить малышей
+  </button>
+</section>
+
+<section class="panel-card">
+  <h3>Доступ для второго родителя</h3>
+  <p class="subtitle">Введите Gmail супруги или супруга, чтобы открыть общую базу кормлений.</p>
+  <div class="input-row">
+    <input
+      type="email"
+      class="text-input"
+      placeholder="partner@gmail.com"
+      [ngModel]="partnerEmail()"
+      (ngModelChange)="partnerEmailChange.emit($event)"
+    />
+    <button mat-flat-button (click)="invitePartner.emit()">Открыть</button>
+  </div>
+</section>
+
+<div class="settings-footer">
+  @if (!needsOnboarding()) {
+    <button mat-stroked-button (click)="backToDashboard.emit()">Назад к карточкам</button>
+  }
+  <button mat-button color="warn" (click)="logout.emit()">Выйти из аккаунта</button>
+</div>

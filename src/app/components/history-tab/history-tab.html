@@ -1,0 +1,54 @@
+<section class="history-section">
+  <div class="summary-strip">
+    @for (item of dashboardItems(); track item.baby.id) {
+      <div class="summary-chip" [style.--baby-accent]="item.baby.accentColor">
+        <span class="dot"></span>
+        <span
+          >{{ item.baby.name }}: <strong>{{ item.total24hMl }} мл</strong></span
+        >
+      </div>
+    }
+  </div>
+
+  <div class="filter-pills">
+    <button
+      class="pill-btn"
+      [class.active]="filterBabyId() === 'all'"
+      (click)="filterChange.emit('all')"
+    >
+      Все
+    </button>
+    @for (b of babies(); track b.id) {
+      <button
+        class="pill-btn"
+        [class.active]="filterBabyId() === b.id"
+        (click)="filterChange.emit(b.id)"
+      >
+        {{ b.name }}
+      </button>
+    }
+  </div>
+
+  <div class="records-list">
+    @for (rec of records(); track rec.id) {
+      <div class="record-row">
+        <div class="record-info">
+          <div class="record-main">
+            <strong>{{ rec.babyName }}</strong> — {{ rec.volumeMl }} мл
+          </div>
+          <div class="record-sub">
+            {{ rec.timeDisplay }} ({{ rec.dateDisplay }})
+            @if (rec.createdByEmail) {
+              • {{ rec.createdByEmail.split('@')[0] }}
+            }
+          </div>
+        </div>
+        <button mat-icon-button (click)="removeRecord.emit(rec)" aria-label="Удалить запись">
+          <mat-icon>delete_outline</mat-icon>
+        </button>
+      </div>
+    } @empty {
+      <p class="empty-text">За последние 24 часа записей пока нет</p>
+    }
+  </div>
+</section>

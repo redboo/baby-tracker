@@ -1,8 +1,19 @@
-import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  OnDestroy,
+  OnInit,
+  signal,
+} from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
+import { BabyCard } from './components/baby-card/baby-card';
+import { HistoryTab } from './components/history-tab/history-tab';
+import { QuickLogSheet } from './components/quick-log-sheet/quick-log-sheet';
+import { SettingsTab } from './components/settings-tab/settings-tab';
 import { BabyConfig, FEEDING_READY_MS, FeedingRecord } from './models/feeding.model';
 import { SupabaseService } from './services/supabase.service';
 
@@ -16,9 +27,18 @@ export interface BabyDashboardItem {
 
 @Component({
   selector: 'app-root',
-  imports: [FormsModule, MatButtonModule, MatIconModule, MatSnackBarModule],
+  imports: [
+    MatButtonModule,
+    MatIconModule,
+    MatSnackBarModule,
+    BabyCard,
+    QuickLogSheet,
+    HistoryTab,
+    SettingsTab,
+  ],
   templateUrl: './app.html',
   styleUrl: './app.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App implements OnInit, OnDestroy {
   readonly sheets = inject(SupabaseService);
