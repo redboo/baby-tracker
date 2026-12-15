@@ -7,7 +7,7 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "deploy": "ng build --configuration production --base-href /baby-tracker/ && npx angular-cli-ghpages --dir=dist/baby-tracker/browser"
+    "deploy": "ng deploy --base-href=/baby-tracker/"
   },
   "private": true,
   "packageManager": "npm@12.2.3",
