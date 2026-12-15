@@ -1,22 +1,11 @@
 import { computed, Injectable, signal } from '@angular/core';
-import { createClient, RealtimeChannel, SupabaseClient, User } from '@supabase/supabase-js';
+import type { RealtimeChannel, SupabaseClient, User } from '@supabase/supabase-js';
 import { environment } from '../../environments/environment';
 import { BABY_PALETTE, BabyConfig, FeedingRecord } from '../models/feeding.model';
 
 @Injectable({ providedIn: 'root' })
 export class SupabaseService {
-  private readonly supabase: SupabaseClient = createClient(
-    environment.supabaseUrl,
-    environment.supabaseAnonKey,
-    {
-      auth: {
-        persistSession: true,
-        autoRefreshToken: true,
-        detectSessionInUrl: true,
-      },
-    },
-  );
-
+  private supabaseInstance: SupabaseClient | null = null;
   private realtimeChannel: RealtimeChannel | null = null;
 
   readonly currentUser = signal<User | null>(null);
@@ -35,13 +24,28 @@ export class SupabaseService {
     this.initAuth();
   }
 
+  private async getClient(): Promise<SupabaseClient> {
+    if (!this.supabaseInstance) {
+      const { createClient } = await import('@supabase/supabase-js');
+      this.supabaseInstance = createClient(environment.supabaseUrl, environment.supabaseAnonKey, {
+        auth: {
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: true,
+        },
+      });
+    }
+    return this.supabaseInstance;
+  }
+
   private async initAuth(): Promise<void> {
-    const { data } = await this.supabase.auth.getSession();
+    const supabase = await this.getClient();
+    const { data } = await supabase.auth.getSession();
     if (data.session?.user) {
       await this.handleUserSignedIn(data.session.user);
     }
 
-    this.supabase.auth.onAuthStateChange(async (event, session) => {
+    supabase.auth.onAuthStateChange(async (event, session) => {
       if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && session?.user) {
         if (this.currentUser()?.id !== session.user.id) {
           await this.handleUserSignedIn(session.user);
@@ -58,8 +62,9 @@ export class SupabaseService {
 
   async login(): Promise<void> {
     this.error.set(null);
+    const supabase = await this.getClient();
     const redirectTo = window.location.origin + window.location.pathname;
-    const { error } = await this.supabase.auth.signInWithOAuth({
+    const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: { redirectTo },
     });
@@ -69,7 +74,8 @@ export class SupabaseService {
   }
 
   async logout(): Promise<void> {
-    await this.supabase.auth.signOut();
+    const supabase = await this.getClient();
+    await supabase.auth.signOut();
   }
 
   private async handleUserSignedIn(user: User): Promise<void> {
@@ -78,15 +84,15 @@ export class SupabaseService {
     this.error.set(null);
 
     try {
-      const { data: activeFamilyId, error: rpcErr } =
-        await this.supabase.rpc('get_or_create_family');
+      const supabase = await this.getClient();
+      const { data: activeFamilyId, error: rpcErr } = await supabase.rpc('get_or_create_family');
 
       if (rpcErr) throw rpcErr;
       if (!activeFamilyId) throw new Error('Не удалось получить ID семьи');
 
       this.familyId.set(activeFamilyId);
       await Promise.all([this.loadBabies(), this.loadRecords()]);
-      this.subscribeRealtime(activeFamilyId);
+      await this.subscribeRealtime(activeFamilyId);
     } catch (err: any) {
       this.error.set('Ошибка подключения к базе: ' + (err?.message || 'неизвестная ошибка'));
     } finally {
@@ -98,7 +104,8 @@ export class SupabaseService {
     const fId = this.familyId();
     if (!fId) return;
 
-    const { data, error } = await this.supabase
+    const supabase = await this.getClient();
+    const { data, error } = await supabase
       .from('babies')
       .select('id, name, accent_color, bg_tint')
       .eq('family_id', fId)
@@ -130,7 +137,8 @@ export class SupabaseService {
     this.isLoading.set(true);
 
     try {
-      await this.supabase.from('babies').delete().eq('family_id', fId);
+      const supabase = await this.getClient();
+      await supabase.from('babies').delete().eq('family_id', fId);
 
       const rows = cleanNames.map((name, idx) => {
         const palette = BABY_PALETTE[idx % BABY_PALETTE.length];
@@ -145,7 +153,7 @@ export class SupabaseService {
       });
 
       if (rows.length > 0) {
-        const { error } = await this.supabase.from('babies').insert(rows);
+        const { error } = await supabase.from('babies').insert(rows);
         if (error) throw error;
       }
 
@@ -160,7 +168,8 @@ export class SupabaseService {
     const email = parentEmail.trim().toLowerCase();
     if (!fId || !email) return;
 
-    const { error } = await this.supabase
+    const supabase = await this.getClient();
+    const { error } = await supabase
       .from('family_members')
       .upsert({ family_id: fId, email, role: 'parent' }, { onConflict: 'family_id,email' });
 
@@ -171,7 +180,8 @@ export class SupabaseService {
     const fId = this.familyId();
     if (!fId) return;
 
-    const { data, error } = await this.supabase
+    const supabase = await this.getClient();
+    const { data, error } = await supabase
       .from('feedings')
       .select('id, baby_id, baby_name, volume_ml, fed_at, created_by_email')
       .eq('family_id', fId)
@@ -203,8 +213,9 @@ export class SupabaseService {
 
     this.isLoading.set(true);
     try {
+      const supabase = await this.getClient();
       const email = (this.currentUser()?.email || '').toLowerCase().trim() || null;
-      const { error } = await this.supabase.from('feedings').insert({
+      const { error } = await supabase.from('feedings').insert({
         family_id: fId,
         baby_id: baby.id,
         baby_name: baby.name,
@@ -222,7 +233,8 @@ export class SupabaseService {
   async deleteRecord(id: string): Promise<void> {
     this.isLoading.set(true);
     try {
-      const { error } = await this.supabase.from('feedings').delete().eq('id', id);
+      const supabase = await this.getClient();
+      const { error } = await supabase.from('feedings').delete().eq('id', id);
       if (error) throw error;
       await this.loadRecords();
     } finally {
@@ -230,9 +242,10 @@ export class SupabaseService {
     }
   }
 
-  private subscribeRealtime(fId: string): void {
+  private async subscribeRealtime(fId: string): Promise<void> {
     this.unsubscribeRealtime();
-    this.realtimeChannel = this.supabase
+    const supabase = await this.getClient();
+    this.realtimeChannel = supabase
       .channel('family-' + fId)
       .on(
         'postgres_changes',
@@ -248,8 +261,8 @@ export class SupabaseService {
   }
 
   private unsubscribeRealtime(): void {
-    if (this.realtimeChannel) {
-      this.supabase.removeChannel(this.realtimeChannel);
+    if (this.realtimeChannel && this.supabaseInstance) {
+      this.supabaseInstance.removeChannel(this.realtimeChannel);
       this.realtimeChannel = null;
     }
   }
