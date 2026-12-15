@@ -13,6 +13,7 @@ export interface FeedingRecord {
   babyId: string;
   babyName: string;
   volumeMl: number;
+  createdByEmail?: string | null;
 }
 
 // Сочная цветовая палитра, которая назначается детям по порядку

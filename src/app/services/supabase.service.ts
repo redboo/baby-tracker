@@ -173,7 +173,7 @@ export class SupabaseService {
 
     const { data, error } = await this.supabase
       .from('feedings')
-      .select('id, baby_id, baby_name, volume_ml, fed_at')
+      .select('id, baby_id, baby_name, volume_ml, fed_at, created_by_email')
       .eq('family_id', fId)
       .order('fed_at', { ascending: false })
       .limit(200);
@@ -191,6 +191,7 @@ export class SupabaseService {
           babyId: row.baby_id,
           babyName: row.baby_name,
           volumeMl: row.volume_ml,
+          createdByEmail: row.created_by_email,
         };
       }),
     );
@@ -202,12 +203,14 @@ export class SupabaseService {
 
     this.isLoading.set(true);
     try {
+      const email = (this.currentUser()?.email || '').toLowerCase().trim() || null;
       const { error } = await this.supabase.from('feedings').insert({
         family_id: fId,
         baby_id: baby.id,
         baby_name: baby.name,
         volume_ml: volumeMl,
         fed_at: date.toISOString(),
+        created_by_email: email,
       });
       if (error) throw error;
       await this.loadRecords();
