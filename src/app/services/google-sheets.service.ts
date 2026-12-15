@@ -322,7 +322,7 @@ export class GoogleSheetsService {
     const id = this.spreadsheetId();
     if (!id) return;
 
-    const url = SHEETS_API + '/' + id + '/values/' + FEEDINGS_SHEET + '!A2:G';
+    const url = SHEETS_API + '/' + id + '/values/' + FEEDINGS_SHEET + '!A2:G?_t=' + Date.now();
 
     try {
       const res: any = await firstValueFrom(this.http.get(url, { headers: this.headers }));
