@@ -11,7 +11,12 @@ const FEEDINGS_SHEET = 'Feedings';
 const SETTINGS_SHEET = 'Settings';
 
 const G_API = 'https://www.googleapis.com';
-const SCOPES = [G_API, 'auth', 'drive.file'].join('/') + ' email';
+const SCOPES = [
+  [G_API, 'auth', 'drive.readonly'].join('/'),
+  [G_API, 'auth', 'spreadsheets'].join('/'),
+  'email',
+].join(' ');
+
 const DRIVE_FILES_API = [G_API, 'drive', 'v3', 'files'].join('/');
 const SHEETS_API = ['https://sheets.googleapis.com', 'v4', 'spreadsheets'].join('/');
 const USERINFO_API = [G_API, 'oauth2', 'v3', 'userinfo'].join('/');
