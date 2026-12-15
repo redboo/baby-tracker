@@ -4,7 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { BabyConfig, FEEDING_READY_MS, FeedingRecord } from './models/feeding.model';
-import { GoogleSheetsService } from './services/google-sheets.service';
+import { SupabaseService } from './services/supabase.service';
 
 export interface BabyDashboardItem {
   baby: BabyConfig;
@@ -21,11 +21,10 @@ export interface BabyDashboardItem {
   styleUrl: './app.scss',
 })
 export class App implements OnInit, OnDestroy {
-  readonly sheets = inject(GoogleSheetsService);
+  readonly sheets = inject(SupabaseService);
   private readonly snackBar = inject(MatSnackBar);
 
-  private timerId: any;
-  private syncTimerId: any;
+  private timerId: ReturnType<typeof setInterval> | undefined;
   private readonly onVisibilityChange = (): void => {
     if (!document.hidden && this.sheets.isAuthenticated()) {
       this.now.set(Date.now());
@@ -34,27 +33,19 @@ export class App implements OnInit, OnDestroy {
     }
   };
 
-  // Текущее время для живого пересчёта таймеров каждую минуту
   readonly now = signal<number>(Date.now());
-
-  // Тема оформления (по умолчанию безопасная тёмная)
   readonly isLightTheme = signal<boolean>(localStorage.getItem('bt_theme') === 'light');
-
-  // Активная вкладка ('dashboard' | 'history' | 'settings')
   readonly activeTab = signal<'dashboard' | 'history' | 'settings'>('dashboard');
 
-  // Настройка имён детей (для онбординга и редактирования)
   readonly draftNames = signal<string[]>(['', '', '']);
   readonly partnerEmail = signal<string>('');
 
-  // Нижняя панель быстрого ввода кормления
   readonly selectedBaby = signal<BabyConfig | null>(null);
   readonly recordToDelete = signal<FeedingRecord | null>(null);
   readonly timeOffsetMinutes = signal<number>(0);
   readonly selectedVolume = signal<number>(120);
   readonly volumePresets = Array.from({ length: 5 }, (_, i) => 60 + i * 30);
 
-  // Фильтр в истории
   readonly historyFilterBabyId = signal<string>('all');
 
   readonly feedingDate = computed(() => new Date(this.now() + this.timeOffsetMinutes() * 60_000));
@@ -63,7 +54,6 @@ export class App implements OnInit, OnDestroy {
     this.feedingDate().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }),
   );
 
-  // Данные для карточек на главном экране
   readonly dashboardItems = computed<BabyDashboardItem[]>(() => {
     const currentNow = this.now();
     const allRecords = this.sheets.records();
@@ -92,7 +82,6 @@ export class App implements OnInit, OnDestroy {
     });
   });
 
-  // Отфильтрованная история за последние 24 часа
   readonly records24h = computed(() => {
     const cutoff24h = this.now() - 24 * 60 * 60 * 1000;
     const filterId = this.historyFilterBabyId();
@@ -107,18 +96,11 @@ export class App implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.applyThemeClass();
     this.timerId = setInterval(() => this.now.set(Date.now()), 30_000);
-
     document.addEventListener('visibilitychange', this.onVisibilityChange);
-    this.syncTimerId = setInterval(() => {
-      if (!document.hidden && this.sheets.isAuthenticated() && !this.sheets.isLoading()) {
-        this.sheets.loadRecords();
-      }
-    }, 15_000);
   }
 
   ngOnDestroy(): void {
     if (this.timerId) clearInterval(this.timerId);
-    if (this.syncTimerId) clearInterval(this.syncTimerId);
     document.removeEventListener('visibilitychange', this.onVisibilityChange);
   }
 
@@ -145,7 +127,6 @@ export class App implements OnInit, OnDestroy {
     return `${hours}ч ${minutes}м назад`;
   }
 
-  // Управление полями имён детей
   updateDraftName(index: number, value: string): void {
     this.draftNames.update((list) => {
       const copy = [...list];
@@ -190,7 +171,6 @@ export class App implements OnInit, OnDestroy {
     }
   }
 
-  // Быстрая запись кормления
   openQuickLog(baby: BabyConfig): void {
     this.selectedBaby.set(baby);
     this.timeOffsetMinutes.set(0);
@@ -232,7 +212,7 @@ export class App implements OnInit, OnDestroy {
     if (!record) return;
 
     this.recordToDelete.set(null);
-    await this.sheets.deleteRecord(record.rowIndex);
+    await this.sheets.deleteRecord(record.id);
     this.notify('Запись удалена');
   }
 
