@@ -49,6 +49,7 @@ export class App implements OnInit, OnDestroy {
 
   // Нижняя панель быстрого ввода кормления
   readonly selectedBaby = signal<BabyConfig | null>(null);
+  readonly recordToDelete = signal<FeedingRecord | null>(null);
   readonly timeOffsetMinutes = signal<number>(0);
   readonly selectedVolume = signal<number>(120);
   readonly volumePresets = Array.from({ length: 5 }, (_, i) => 60 + i * 30);
@@ -218,7 +219,19 @@ export class App implements OnInit, OnDestroy {
     this.notify(`${baby.name}: записано ${vol} мл`);
   }
 
-  async removeRecord(record: FeedingRecord): Promise<void> {
+  askRemoveRecord(record: FeedingRecord): void {
+    this.recordToDelete.set(record);
+  }
+
+  cancelRemoveRecord(): void {
+    this.recordToDelete.set(null);
+  }
+
+  async confirmRemoveRecord(): Promise<void> {
+    const record = this.recordToDelete();
+    if (!record) return;
+
+    this.recordToDelete.set(null);
     await this.sheets.deleteRecord(record.rowIndex);
     this.notify('Запись удалена');
   }

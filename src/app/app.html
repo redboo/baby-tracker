@@ -214,7 +214,7 @@
                   </div>
                   <div class="record-sub">{{ rec.timeDisplay }} ({{ rec.dateDisplay }})</div>
                 </div>
-                <button mat-icon-button (click)="removeRecord(rec)" aria-label="Удалить запись">
+                <button mat-icon-button (click)="askRemoveRecord(rec)" aria-label="Удалить запись">
                   <mat-icon>delete_outline</mat-icon>
                 </button>
               </div>
@@ -314,6 +314,31 @@
         >
           Записать {{ selectedVolume() }} мл
         </button>
+      </div>
+    </div>
+  }
+  <!-- Диалог подтверждения удаления -->
+  @if (recordToDelete(); as rec) {
+    <div class="sheet-backdrop" (click)="cancelRemoveRecord()">
+      <div class="confirm-dialog" (click)="$event.stopPropagation()">
+        <h3>Удалить запись?</h3>
+        <p class="subtitle">
+          <strong>{{ rec.babyName }}</strong> — {{ rec.volumeMl }} мл в {{ rec.timeDisplay }}
+        </p>
+
+        <div class="confirm-actions">
+          <button mat-stroked-button class="confirm-btn" (click)="cancelRemoveRecord()">
+            Отмена
+          </button>
+          <button
+            mat-flat-button
+            color="warn"
+            class="confirm-btn delete-btn"
+            (click)="confirmRemoveRecord()"
+          >
+            Удалить
+          </button>
+        </div>
       </div>
     </div>
   }

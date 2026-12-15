@@ -430,3 +430,39 @@
 .submit-feeding-btn {
   margin-top: 8px;
 }
+
+.confirm-dialog {
+  width: calc(100% - 32px);
+  max-width: 400px;
+  margin: auto;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  text-align: center;
+
+  h3 {
+    margin: 0 0 8px;
+    font-size: 20px;
+    font-weight: 700;
+  }
+}
+
+.confirm-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.confirm-btn {
+  height: 48px;
+  border-radius: var(--radius-pill);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.delete-btn {
+  background-color: #ef4444 !important;
+  color: #ffffff !important;
+}
