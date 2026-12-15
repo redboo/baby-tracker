@@ -23,7 +23,16 @@ export interface BabyDashboardItem {
 export class App implements OnInit, OnDestroy {
   readonly sheets = inject(GoogleSheetsService);
   private readonly snackBar = inject(MatSnackBar);
+
   private timerId: any;
+  private syncTimerId: any;
+  private readonly onVisibilityChange = (): void => {
+    if (!document.hidden && this.sheets.isAuthenticated()) {
+      this.now.set(Date.now());
+      this.sheets.loadRecords();
+      this.sheets.loadBabies();
+    }
+  };
 
   // Текущее время для живого пересчёта таймеров каждую минуту
   readonly now = signal<number>(Date.now());
@@ -97,10 +106,19 @@ export class App implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.applyThemeClass();
     this.timerId = setInterval(() => this.now.set(Date.now()), 30_000);
+
+    document.addEventListener('visibilitychange', this.onVisibilityChange);
+    this.syncTimerId = setInterval(() => {
+      if (!document.hidden && this.sheets.isAuthenticated() && !this.sheets.isLoading()) {
+        this.sheets.loadRecords();
+      }
+    }, 15_000);
   }
 
   ngOnDestroy(): void {
     if (this.timerId) clearInterval(this.timerId);
+    if (this.syncTimerId) clearInterval(this.syncTimerId);
+    document.removeEventListener('visibilitychange', this.onVisibilityChange);
   }
 
   toggleTheme(): void {

@@ -25,6 +25,7 @@ const USERINFO_API = [G_API, 'oauth2', 'v3', 'userinfo'].join('/');
 export class GoogleSheetsService {
   private readonly http = inject(HttpClient);
   private tokenClient: any;
+  private refreshPromise: Promise<boolean> | null = null;
 
   readonly accessToken = signal<string | null>(localStorage.getItem('bt_token'));
   readonly userEmail = signal<string>(localStorage.getItem('bt_email') || '');
@@ -65,17 +66,61 @@ export class GoogleSheetsService {
           scope: SCOPES,
           callback: async (response: any) => {
             if (response.error) {
-              this.error.set('Ошибка авторизации Google');
+              this.error.set('Нужно обновить вход в Google');
               return;
             }
+            this.error.set(null);
             this.accessToken.set(response.access_token);
             localStorage.setItem('bt_token', response.access_token);
-            await this.fetchUserEmail();
+            if (!this.userEmail()) {
+              await this.fetchUserEmail();
+            }
             await this.bootstrapDatabase();
           },
         });
       }
     }, 100);
+  }
+
+  silentRefreshToken(): Promise<boolean> {
+    if (this.refreshPromise) return this.refreshPromise;
+
+    this.refreshPromise = new Promise<boolean>((resolve) => {
+      if (!this.tokenClient) {
+        this.refreshPromise = null;
+        resolve(false);
+        return;
+      }
+
+      const originalCallback = this.tokenClient.callback;
+      const timeout = setTimeout(() => {
+        this.tokenClient.callback = originalCallback;
+        this.refreshPromise = null;
+        resolve(false);
+      }, 6000);
+
+      this.tokenClient.callback = (response: any) => {
+        clearTimeout(timeout);
+        this.tokenClient.callback = originalCallback;
+        this.refreshPromise = null;
+
+        if (response?.access_token) {
+          this.error.set(null);
+          this.accessToken.set(response.access_token);
+          localStorage.setItem('bt_token', response.access_token);
+          resolve(true);
+        } else {
+          resolve(false);
+        }
+      };
+
+      this.tokenClient.requestAccessToken({
+        prompt: '',
+        login_hint: this.userEmail() || undefined,
+      });
+    });
+
+    return this.refreshPromise;
   }
 
   login(): void {
@@ -147,8 +192,12 @@ export class GoogleSheetsService {
       await Promise.all([this.loadBabies(), this.loadRecords()]);
     } catch (err: any) {
       if (err?.status === 401) {
-        this.logout();
-        this.error.set('Сессия истекла, войдите снова');
+        const refreshed = await this.silentRefreshToken();
+        if (refreshed) {
+          await Promise.all([this.loadBabies(), this.loadRecords()]);
+          return;
+        }
+        this.error.set('Сессия Google истекла — нажмите кнопку входа');
       } else {
         this.error.set('Не удалось подключиться к Google Таблице');
       }
@@ -273,13 +322,25 @@ export class GoogleSheetsService {
     const id = this.spreadsheetId();
     if (!id) return;
 
-    const res: any = await firstValueFrom(
-      this.http.get(`${SHEETS_API}/${id}/values/${FEEDINGS_SHEET}!A2:G`, {
-        headers: this.headers,
-      }),
-    );
+    const url = SHEETS_API + '/' + id + '/values/' + FEEDINGS_SHEET + '!A2:G';
 
-    const rows: string[][] = res.values || [];
+    try {
+      const res: any = await firstValueFrom(this.http.get(url, { headers: this.headers }));
+      this.applyParsedRecords(res.values || []);
+    } catch (err: any) {
+      if (err?.status === 401) {
+        const refreshed = await this.silentRefreshToken();
+        if (refreshed) {
+          const retryRes: any = await firstValueFrom(this.http.get(url, { headers: this.headers }));
+          this.applyParsedRecords(retryRes.values || []);
+        } else {
+          this.error.set('Сессия истекла — нажмите «Обновить» или войдите снова');
+        }
+      }
+    }
+  }
+
+  private applyParsedRecords(rows: string[][]): void {
     const parsed: FeedingRecord[] = rows
       .map((row, idx) => ({
         rowIndex: idx + 2,
@@ -316,14 +377,25 @@ export class GoogleSheetsService {
           this.userEmail(),
         ],
       ];
+      const appendUrl =
+        SHEETS_API +
+        '/' +
+        id +
+        '/values/' +
+        FEEDINGS_SHEET +
+        '!A:G:append?valueInputOption=USER_ENTERED';
 
-      await firstValueFrom(
-        this.http.post(
-          `${SHEETS_API}/${id}/values/${FEEDINGS_SHEET}!A:G:append?valueInputOption=USER_ENTERED`,
-          { values: row },
-          { headers: this.headers },
-        ),
-      );
+      try {
+        await firstValueFrom(this.http.post(appendUrl, { values: row }, { headers: this.headers }));
+      } catch (err: any) {
+        if (err?.status === 401 && (await this.silentRefreshToken())) {
+          await firstValueFrom(
+            this.http.post(appendUrl, { values: row }, { headers: this.headers }),
+          );
+        } else {
+          throw err;
+        }
+      }
       await this.loadRecords();
     } finally {
       this.isLoading.set(false);
@@ -336,7 +408,7 @@ export class GoogleSheetsService {
 
     this.isLoading.set(true);
     try {
-      const url =
+      const clearUrl =
         SHEETS_API +
         '/' +
         id +
@@ -347,7 +419,16 @@ export class GoogleSheetsService {
         ':G' +
         rowIndex +
         ':clear';
-      await firstValueFrom(this.http.post(url, {}, { headers: this.headers }));
+
+      try {
+        await firstValueFrom(this.http.post(clearUrl, {}, { headers: this.headers }));
+      } catch (err: any) {
+        if (err?.status === 401 && (await this.silentRefreshToken())) {
+          await firstValueFrom(this.http.post(clearUrl, {}, { headers: this.headers }));
+        } else {
+          throw err;
+        }
+      }
       await this.loadRecords();
     } finally {
       this.isLoading.set(false);
