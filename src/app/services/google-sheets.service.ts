@@ -145,8 +145,9 @@ export class GoogleSheetsService {
 
   private get headers(): HttpHeaders {
     return new HttpHeaders({
-      Authorization: `Bearer ${this.accessToken()}`,
+      Authorization: 'Bearer ' + this.accessToken(),
       'Content-Type': 'application/json',
+      'Cache-Control': 'no-cache',
     });
   }
 
