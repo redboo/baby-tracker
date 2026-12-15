@@ -111,7 +111,11 @@ export class App implements OnInit, OnDestroy {
   }
 
   private applyThemeClass(): void {
-    document.documentElement.classList.toggle('light-theme', this.isLightTheme());
+    const isLight = this.isLightTheme();
+    document.documentElement.classList.toggle('light-theme', isLight);
+    document
+      .getElementById('theme-color-meta')
+      ?.setAttribute('content', isLight ? '#f4f6fa' : '#0d0f14');
   }
 
   private formatElapsed(diffMs: number): string {
