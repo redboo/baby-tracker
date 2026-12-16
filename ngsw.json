@@ -1,6 +1,6 @@
 {
   "configVersion": 1,
-  "timestamp": 1797450897370,
+  "timestamp": 1797452095295,
   "index": "/index.html",
   "assetGroups": [
     {
@@ -15,7 +15,7 @@
         "/chunk-SDU2TAVH.js",
         "/favicon.ico",
         "/index.html",
-        "/main-ZAJH3MYE.js",
+        "/main-ABANSGKP.js",
         "/manifest.webmanifest",
         "/styles-BNL4YNIK.css"
       ],
@@ -54,8 +54,8 @@
     "/icons/icon-512x512.png": "1de182f76f7329dfa8f9fcdd1fdcdd695bea6a99",
     "/icons/icon-72x72.png": "aa88a6096bd973be7f6d7a5489bfa6bc2463f8c4",
     "/icons/icon-96x96.png": "7fb8f59c30ce2ff12c700321a0b39e14b3dc8f95",
-    "/index.html": "03a9ce0011cbb7a2b7115d577c273cde8a7284b1",
-    "/main-ZAJH3MYE.js": "a0e8c2aae17c3c0afafe3ac2d98250a091eb56ca",
+    "/index.html": "1056784360bbb5e7c8145593985d644748237767",
+    "/main-ABANSGKP.js": "51ff632a95305eb6c8980cbd4aafbcc767229a8f",
     "/manifest.webmanifest": "fb9e71ac56d681476ab16f8939dfa09c9c70cb8c",
     "/styles-BNL4YNIK.css": "d15587725923f29703a9fbbe72d2eb9c263de5a9"
   },
