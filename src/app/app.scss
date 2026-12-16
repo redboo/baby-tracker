@@ -119,7 +119,7 @@
 nav.tabs {
   position: fixed;
   left: 50%;
-  bottom: calc(16px + env(safe-area-inset-bottom));
+  bottom: max(12px, calc(env(safe-area-inset-bottom) - 16px));
   transform: translateX(-50%);
   width: min(398px, calc(100% - 32px));
   display: grid;
