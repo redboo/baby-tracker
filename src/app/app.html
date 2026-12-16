@@ -67,7 +67,11 @@
       } @else if (activeTab() === 'dashboard') {
         <div class="cards">
           @for (item of dashboardItems(); track item.baby.id) {
-            <app-baby-card [item]="item" (selectBaby)="openQuickLog($event)" />
+            <app-baby-card
+              [item]="item"
+              (selectBaby)="openQuickLog($event)"
+              (quickLog)="quickLogBaby($event)"
+            />
           }
         </div>
       } @else if (activeTab() === 'history') {

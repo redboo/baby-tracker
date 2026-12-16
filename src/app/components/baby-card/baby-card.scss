@@ -5,6 +5,8 @@
   font: inherit;
   color: inherit;
   cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
   background: linear-gradient(135deg, var(--baby-tint), var(--surface) 75%);
   background-clip: border-box;
   border-radius: 24px;
@@ -57,9 +59,11 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  font: inherit;
   font-size: 15px;
   font-weight: 700;
-  padding: 7px 12px;
+  padding: 7px 14px;
+  border: 0;
   border-radius: 999px;
   background: var(--surface-2);
   color: var(--text);
@@ -73,6 +77,22 @@
     stroke-width: 3;
     stroke-linecap: round;
     stroke-linejoin: round;
+  }
+}
+
+.quick-log-btn {
+  cursor: pointer;
+  transition:
+    transform 0.15s,
+    opacity 0.15s;
+
+  &:active {
+    transform: scale(0.92);
+  }
+
+  &:disabled {
+    opacity: 0.75;
+    cursor: default;
   }
 }
 

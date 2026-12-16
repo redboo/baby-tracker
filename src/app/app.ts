@@ -30,6 +30,7 @@ export interface BabyDashboardItem {
   authorRole: string;
   isReadyToFeed: boolean;
   total24hMl: number;
+  quickVolumeMl: number;
 }
 
 export type ThemeMode = 'dark' | 'night' | 'light';
@@ -38,6 +39,10 @@ export interface ToastState {
   message: string;
   onUndo?: () => Promise<void> | void;
 }
+
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+const MIN_MAIN_FEEDING_ML = 60;
+const INITIAL_VOLUME_ML = 60;
 
 @Component({
   selector: 'app-root',
@@ -79,7 +84,7 @@ export class App implements OnInit, OnDestroy {
   readonly selectedBaby = signal<BabyConfig | null>(null);
   readonly recordToDelete = signal<FeedingRecord | null>(null);
   readonly customFeedingDate = signal<Date | null>(null);
-  readonly selectedVolume = signal<number>(120);
+  readonly selectedVolume = signal<number>(INITIAL_VOLUME_ML);
   readonly selectedFeeder = signal<string>('Вы');
   readonly historyFilterBabyId = signal<string>('all');
   readonly toast = signal<ToastState | null>(null);
@@ -103,22 +108,58 @@ export class App implements OnInit, OnDestroy {
   );
 
   readonly smartVolumePresets = computed<number[]>(() => {
+    const allRecords = this.sheets.records();
+    const baby = this.selectedBaby();
+    const cutoff7d = this.now() - WEEK_MS;
+
+    const babyRecords = baby
+      ? allRecords.filter((r) => r.babyId === baby.id || r.babyName === baby.name)
+      : allRecords;
+
+    const recentBabyRecords = babyRecords.filter(
+      (r) => new Date(r.timestamp).getTime() >= cutoff7d,
+    );
+
+    const sourceRecords =
+      recentBabyRecords.length > 0
+        ? recentBabyRecords
+        : babyRecords.length > 0
+          ? babyRecords
+          : allRecords;
+
     const counts = new Map<number, number>();
-    for (const r of this.sheets.records()) {
+    for (const r of sourceRecords) {
       if (r.volumeMl > 0) {
         counts.set(r.volumeMl, (counts.get(r.volumeMl) || 0) + 1);
       }
     }
+
     const sorted = [...counts.entries()]
-      .sort((a, b) => b[1] - a[1] || a[0] - b[0])
+      .sort((a, b) => b[1] - a[1] || b[0] - a[0])
       .map(([vol]) => vol)
       .slice(0, 5);
 
-    const defaults = [60, 90, 120, 150, 180];
-    for (const d of defaults) {
-      if (sorted.length >= 5) break;
-      if (!sorted.includes(d)) sorted.push(d);
+    if (sorted.length < 5) {
+      const globalCounts = new Map<number, number>();
+      for (const r of allRecords) {
+        if (r.volumeMl > 0 && !sorted.includes(r.volumeMl)) {
+          globalCounts.set(r.volumeMl, (globalCounts.get(r.volumeMl) || 0) + 1);
+        }
+      }
+      const extraFromDb = [...globalCounts.entries()]
+        .sort((a, b) => b[1] - a[1] || a[0] - b[0])
+        .map(([vol]) => vol);
+
+      for (const vol of extraFromDb) {
+        if (sorted.length >= 5) break;
+        sorted.push(vol);
+      }
     }
+
+    if (sorted.length === 0) {
+      return [INITIAL_VOLUME_ML];
+    }
+
     return sorted.sort((a, b) => a - b);
   });
 
@@ -137,6 +178,7 @@ export class App implements OnInit, OnDestroy {
     const currentNow = this.now();
     const allRecords = this.sheets.records();
     const cutoff24h = currentNow - 24 * 60 * 60 * 1000;
+    const cutoff7d = currentNow - WEEK_MS;
 
     return this.sheets.babies().map((baby) => {
       const babyRecords = allRecords.filter(
@@ -166,6 +208,8 @@ export class App implements OnInit, OnDestroy {
         .filter((r) => new Date(r.timestamp).getTime() >= cutoff24h)
         .reduce((sum, r) => sum + r.volumeMl, 0);
 
+      const quickVolumeMl = this.resolveQuickVolume(babyRecords, allRecords, cutoff7d);
+
       return {
         baby,
         lastRecord,
@@ -174,6 +218,7 @@ export class App implements OnInit, OnDestroy {
         authorRole,
         isReadyToFeed,
         total24hMl,
+        quickVolumeMl,
       };
     });
   });
@@ -188,6 +233,35 @@ export class App implements OnInit, OnDestroy {
       return isRecent && matchesBaby;
     });
   });
+
+  private resolveQuickVolume(
+    babyRecords: FeedingRecord[],
+    allRecords: FeedingRecord[],
+    cutoff7d: number,
+  ): number {
+    const last = babyRecords[0];
+    if (last && last.volumeMl >= MIN_MAIN_FEEDING_ML) {
+      return last.volumeMl;
+    }
+
+    const recentMain = babyRecords.filter(
+      (r) => new Date(r.timestamp).getTime() >= cutoff7d && r.volumeMl >= MIN_MAIN_FEEDING_ML,
+    );
+    const pool =
+      recentMain.length > 0 ? recentMain : babyRecords.length > 0 ? babyRecords : allRecords;
+
+    const counts = new Map<number, number>();
+    for (const r of pool) {
+      if (r.volumeMl > 0) {
+        counts.set(r.volumeMl, (counts.get(r.volumeMl) || 0) + 1);
+      }
+    }
+
+    const top = [...counts.entries()].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0];
+    if (top) return top[0];
+    if (last?.volumeMl) return last.volumeMl;
+    return INITIAL_VOLUME_ML;
+  }
 
   ngOnInit(): void {
     this.applyTheme(this.themeMode());
@@ -336,12 +410,34 @@ export class App implements OnInit, OnDestroy {
     this.selectedBaby.set(baby);
     this.customFeedingDate.set(null);
     this.selectedFeeder.set('Вы');
-    const lastForBaby = this.sheets
-      .records()
-      .find((r) => r.babyId === baby.id || r.babyName === baby.name);
-    if (lastForBaby?.volumeMl) {
-      this.selectedVolume.set(lastForBaby.volumeMl);
+    const item = this.dashboardItems().find((i) => i.baby.id === baby.id);
+    this.selectedVolume.set(item?.quickVolumeMl ?? INITIAL_VOLUME_ML);
+  }
+
+  async quickLogBaby(item: BabyDashboardItem): Promise<void> {
+    const vol = item.quickVolumeMl;
+    if (vol <= 0 || this.sheets.isLoading()) return;
+
+    if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+      navigator.vibrate(15);
     }
+
+    const fedAt = new Date(this.now());
+    await this.sheets.addFeeding(item.baby, fedAt, vol);
+
+    const created = this.sheets
+      .records()
+      .find((r) => r.babyId === item.baby.id && r.volumeMl === vol);
+
+    this.showToast(
+      `${item.baby.name}: +${vol} мл`,
+      created
+        ? async () => {
+            await this.sheets.deleteRecord(created.id);
+            this.showToast(`Отменено: ${item.baby.name}`);
+          }
+        : undefined,
+    );
   }
 
   closeQuickLog(): void {
