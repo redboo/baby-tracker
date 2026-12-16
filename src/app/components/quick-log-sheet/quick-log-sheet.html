@@ -1,6 +1,16 @@
 @let b = baby();
 <div class="sheet-backdrop" (click)="closeSheet.emit()">
-  <div class="bottom-sheet" [style.--c]="b.accentColor" (click)="$event.stopPropagation()">
+  <div
+    class="bottom-sheet"
+    [class.dragging]="isDragging()"
+    [style.--c]="b.accentColor"
+    [style.transform]="dragOffsetY() > 0 ? 'translateY(' + dragOffsetY() + 'px)' : null"
+    (touchstart)="onTouchStart($event)"
+    (touchmove)="onTouchMove($event)"
+    (touchend)="onTouchEnd()"
+    (touchcancel)="onTouchEnd()"
+    (click)="$event.stopPropagation()"
+  >
     <div class="sheet-handle"></div>
 
     <div class="sheet-header">
