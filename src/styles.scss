@@ -1,100 +1,145 @@
-@use '@angular/material' as mat;
-@use 'tokens';
-@use 'reset';
-
-html {
-  height: 100%;
-  @include mat.theme(
-    (
-      color: (
-        primary: mat.$azure-palette,
-        tertiary: mat.$blue-palette,
-      ),
-      typography: (
-        -apple-system,
-        BlinkMacSystemFont,
-        'SF Pro Display',
-        'Segoe UI',
-        Roboto,
-        sans-serif,
-      ),
-      density: 0,
-    )
-  );
+:root {
+  --bg: #0b0d12;
+  --surface: #151821;
+  --surface-2: #1d212c;
+  --text: #f2f4f8;
+  --muted: #8a90a0;
+  --line: rgba(255, 255, 255, 0.07);
+  --shadow: none;
+  --ok: #3ee07a;
+  --on-ok: #06210f;
+  --glass-highlight: rgba(255, 255, 255, 0.12);
 }
 
+[data-theme='light'] {
+  --bg: #f2f3f7;
+  --surface: #ffffff;
+  --surface-2: #eceef3;
+  --text: #12141a;
+  --muted: #6b7180;
+  --line: rgba(0, 0, 0, 0.06);
+  --ok: #2fc765;
+  --on-ok: #06210f;
+  --shadow: 0 1px 2px rgba(16, 20, 30, 0.04), 0 8px 24px rgba(16, 20, 30, 0.06);
+  --glass-highlight: rgba(255, 255, 255, 0.55);
+}
+
+[data-theme='night'] {
+  --bg: #000000;
+  --surface: #120303;
+  --surface-2: #220707;
+  --text: #ff5a45;
+  --muted: #c0402f;
+  --line: rgba(255, 70, 50, 0.14);
+  --ok: #ff3b2f;
+  --on-ok: #000000;
+  --shadow: none;
+  --glass-highlight: rgba(255, 90, 69, 0.16);
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
 body {
-  color-scheme: inherit;
-  background-color: var(--bg-app);
-  color: var(--text-primary);
-  font: var(--mat-sys-body-medium);
   margin: 0;
-  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family:
+    'Geist',
+    system-ui,
+    -apple-system,
+    sans-serif;
+  min-height: 100dvh;
+  transition:
+    background 0.3s,
+    color 0.3s;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
 }
 
 .panel-card {
   width: 100%;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  padding: 24px;
+  background: var(--surface);
+  border-radius: 24px;
+  padding: 18px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+
+  h2,
+  h3 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+  }
 }
 
 .subtitle {
-  color: var(--text-secondary);
-  font-size: 14px;
-  margin: 4px 0 16px;
+  margin: -6px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.5;
 }
 
 .text-input {
   flex: 1;
-  height: 48px;
-  padding: 0 16px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-subtle);
-  background: var(--bg-surface-elevated);
-  color: var(--text-primary);
-  font-size: 16px;
+  min-width: 0;
+  height: 46px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  border: 1px solid transparent;
+  padding: 0 14px;
+  font-size: 15px;
+  color: var(--text);
   outline: none;
 
   &:focus {
-    border-color: #3b82f6;
+    border-color: var(--muted);
   }
 }
 
 .primary-full-btn,
 .google-btn {
   width: 100%;
-  height: 52px;
-  border-radius: var(--radius-pill);
-  font-size: 16px;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--text) !important;
+  color: var(--bg) !important;
+  font-size: 15px;
   font-weight: 600;
 }
 
 .pill-btn,
 .chip-btn {
-  height: 40px;
+  height: 38px;
   padding: 0 16px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--border-subtle);
-  background: var(--bg-surface);
-  color: var(--text-primary);
+  border-radius: 999px;
+  border: 0;
+  background: var(--surface);
+  color: var(--text);
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
+  box-shadow: var(--shadow);
   cursor: pointer;
 
   &.active,
   &.selected {
-    background: #3b82f6;
-    border-color: #3b82f6;
-    color: #ffffff;
+    background: var(--text);
+    color: var(--bg);
   }
 }
 
 .sheet-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.65);
+  background: rgba(0, 0, 0, 0.55);
   display: flex;
   align-items: flex-end;
   justify-content: center;

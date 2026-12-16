@@ -1,67 +1,108 @@
+@let b = baby();
 <div class="sheet-backdrop" (click)="closeSheet.emit()">
-  <div
-    class="bottom-sheet"
-    (click)="$event.stopPropagation()"
-    [style.--baby-accent]="baby().accentColor"
-  >
+  <div class="bottom-sheet" [style.--c]="b.accentColor" (click)="$event.stopPropagation()">
     <div class="sheet-handle"></div>
 
     <div class="sheet-header">
-      <h3>{{ baby().name }}</h3>
-      <button mat-icon-button (click)="closeSheet.emit()">
+      <div class="baby-title">
+        <span class="dot"></span>
+        <h3 class="baby-name">{{ b.name }}</h3>
+      </div>
+
+      <button type="button" class="close-btn" (click)="closeSheet.emit()" aria-label="Закрыть">
         <mat-icon>close</mat-icon>
       </button>
     </div>
 
-    <div class="sheet-block">
-      <div class="block-label">
-        Время: <strong>{{ feedingTimeFormatted() }}</strong>
+    <!-- Крупный счётчик мл с кнопками -5 / +5 и ручным вводом по клику -->
+    <div class="volume-hero">
+      <button type="button" class="step-btn" (click)="adjustVolume(-5)" aria-label="Минус 5 мл">
+        −
+      </button>
+
+      <div class="volume-display" (click)="startManualEdit()">
+        @if (isEditingManual()) {
+          <input
+            type="number"
+            inputmode="numeric"
+            class="volume-input num"
+            [ngModel]="selectedVolume()"
+            (blur)="finishManualEdit($any($event.target).value)"
+            (keydown.enter)="finishManualEdit($any($event.target).value)"
+            autofocus
+          />
+        } @else {
+          <span class="volume-number num">{{ selectedVolume() }}</span>
+        }
+        <span class="volume-unit">миллилитров</span>
       </div>
-      <div class="time-controls">
-        <button type="button" class="chip-btn" (click)="shiftTime.emit(-15)">-15м</button>
-        <button type="button" class="chip-btn" (click)="shiftTime.emit(-5)">-5м</button>
+
+      <button type="button" class="step-btn" (click)="adjustVolume(5)" aria-label="Плюс 5 мл">
+        +
+      </button>
+    </div>
+
+    <!-- Умные чипы объёма -->
+    <div class="presets-grid">
+      @for (vol of smartPresets(); track vol) {
         <button
           type="button"
-          class="chip-btn"
-          [class.selected]="timeOffsetMinutes() === 0"
-          (click)="resetTime.emit()"
+          class="preset-chip num"
+          [class.active]="selectedVolume() === vol"
+          (click)="volumeChange.emit(vol)"
         >
-          Сейчас
+          {{ vol }}
         </button>
-        <button type="button" class="chip-btn" (click)="shiftTime.emit(5)">+5м</button>
+      }
+    </div>
+
+    <!-- Время кормления (одни часы + кнопка возврата на "Сейчас") -->
+    <div class="time-row">
+      <span class="row-label">Время кормления</span>
+
+      <div class="time-controls">
+        @if (isCustomTime()) {
+          <button type="button" class="now-btn" (click)="resetTime.emit()">Сейчас</button>
+        }
+
+        <div class="time-picker-btn">
+          <input
+            #timeInput
+            type="time"
+            class="time-input num"
+            [value]="feedingTimeFormatted()"
+            (input)="timeChange.emit(timeInput.value)"
+            (change)="timeChange.emit(timeInput.value)"
+          />
+          <mat-icon (click)="timeInput.showPicker()">schedule</mat-icon>
+        </div>
       </div>
     </div>
 
-    <div class="sheet-block">
-      <div class="block-label">Объём смеси / молока (мл)</div>
-      <div class="volume-chips">
-        @for (vol of volumePresets(); track vol) {
+    <!-- Кто кормил (чистые роли без кружков) -->
+    <div class="feeder-section">
+      <span class="row-label">Кто кормил</span>
+      <div class="feeder-pills">
+        @for (role of feederRoles(); track role) {
           <button
             type="button"
-            class="chip-btn"
-            [class.selected]="selectedVolume() === vol"
-            (click)="volumeChange.emit(vol)"
+            class="feeder-chip"
+            [class.active]="selectedFeeder() === role"
+            (click)="feederChange.emit(role)"
           >
-            {{ vol }} мл
+            {{ role }}
           </button>
         }
       </div>
-      <input
-        type="number"
-        class="text-input volume-custom"
-        [ngModel]="selectedVolume()"
-        (ngModelChange)="volumeChange.emit($event)"
-        placeholder="Другой объём (мл)"
-      />
     </div>
 
     <button
-      mat-flat-button
-      class="primary-full-btn submit-feeding-btn"
+      type="button"
+      class="submit-btn"
       (click)="submitFeeding.emit()"
       [disabled]="isLoading()"
     >
-      Записать {{ selectedVolume() }} мл
+      Записать кормление
     </button>
   </div>
 </div>

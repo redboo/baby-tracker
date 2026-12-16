@@ -9,70 +9,129 @@ import {
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { BabyCard } from './components/baby-card/baby-card';
 import { HistoryTab } from './components/history-tab/history-tab';
 import { QuickLogSheet } from './components/quick-log-sheet/quick-log-sheet';
 import { SettingsTab } from './components/settings-tab/settings-tab';
-import { BabyConfig, FEEDING_READY_MS, FeedingRecord } from './models/feeding.model';
+import {
+  BABY_PALETTE,
+  BabyConfig,
+  DraftBaby,
+  FEEDING_READY_MS,
+  FeedingRecord,
+} from './models/feeding.model';
 import { SupabaseService } from './services/supabase.service';
 
 export interface BabyDashboardItem {
   baby: BabyConfig;
   lastRecord: FeedingRecord | null;
   elapsedText: string;
+  remainingText: string;
+  authorRole: string;
   isReadyToFeed: boolean;
   total24hMl: number;
 }
 
+export type ThemeMode = 'dark' | 'night' | 'light';
+
+export interface ToastState {
+  message: string;
+  onUndo?: () => Promise<void> | void;
+}
+
 @Component({
   selector: 'app-root',
-  imports: [
-    MatButtonModule,
-    MatIconModule,
-    MatSnackBarModule,
-    BabyCard,
-    QuickLogSheet,
-    HistoryTab,
-    SettingsTab,
-  ],
+  imports: [MatButtonModule, MatIconModule, BabyCard, QuickLogSheet, HistoryTab, SettingsTab],
   templateUrl: './app.html',
   styleUrl: './app.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App implements OnInit, OnDestroy {
   readonly sheets = inject(SupabaseService);
-  private readonly snackBar = inject(MatSnackBar);
 
   private timerId: ReturnType<typeof setInterval> | undefined;
+  private toastTimer: ReturnType<typeof setTimeout> | undefined;
+
   private readonly onVisibilityChange = (): void => {
     if (!document.hidden && this.sheets.isAuthenticated()) {
       this.now.set(Date.now());
       this.sheets.loadRecords();
       this.sheets.loadBabies();
+      this.sheets.loadMembers();
     }
   };
 
   readonly now = signal<number>(Date.now());
-  readonly isLightTheme = signal<boolean>(localStorage.getItem('bt_theme') === 'light');
+  readonly themeMode = signal<ThemeMode>(
+    (localStorage.getItem('baby_tracker_theme') as ThemeMode) || 'dark',
+  );
+  readonly myRole = signal<string>(localStorage.getItem('baby_tracker_role') || 'Папа');
   readonly activeTab = signal<'dashboard' | 'history' | 'settings'>('dashboard');
 
-  readonly draftNames = signal<string[]>(['', '', '']);
-  readonly partnerEmail = signal<string>('');
+  readonly draftBabies = signal<DraftBaby[]>(
+    BABY_PALETTE.slice(0, 3).map((p) => ({
+      name: '',
+      accentColor: p.accentColor,
+      bgTint: p.bgTint,
+    })),
+  );
 
   readonly selectedBaby = signal<BabyConfig | null>(null);
   readonly recordToDelete = signal<FeedingRecord | null>(null);
-  readonly timeOffsetMinutes = signal<number>(0);
+  readonly customFeedingDate = signal<Date | null>(null);
   readonly selectedVolume = signal<number>(120);
-  readonly volumePresets = Array.from({ length: 5 }, (_, i) => 60 + i * 30);
-
+  readonly selectedFeeder = signal<string>('Вы');
   readonly historyFilterBabyId = signal<string>('all');
+  readonly toast = signal<ToastState | null>(null);
 
-  readonly feedingDate = computed(() => new Date(this.now() + this.timeOffsetMinutes() * 60_000));
+  readonly pageTitle = computed(() => {
+    if (!this.sheets.isAuthenticated() || this.sheets.needsOnboarding()) {
+      return 'Малыши';
+    }
+    const titles: Record<'dashboard' | 'history' | 'settings', string> = {
+      dashboard: 'Малыши',
+      history: 'История',
+      settings: 'Настройки',
+    };
+    return titles[this.activeTab()];
+  });
+
+  readonly feedingDate = computed(() => this.customFeedingDate() ?? new Date(this.now()));
 
   readonly feedingTimeFormatted = computed(() =>
     this.feedingDate().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }),
   );
+
+  readonly smartVolumePresets = computed<number[]>(() => {
+    const counts = new Map<number, number>();
+    for (const r of this.sheets.records()) {
+      if (r.volumeMl > 0) {
+        counts.set(r.volumeMl, (counts.get(r.volumeMl) || 0) + 1);
+      }
+    }
+    const sorted = [...counts.entries()]
+      .sort((a, b) => b[1] - a[1] || a[0] - b[0])
+      .map(([vol]) => vol)
+      .slice(0, 5);
+
+    const defaults = [60, 90, 120, 150, 180];
+    for (const d of defaults) {
+      if (sorted.length >= 5) break;
+      if (!sorted.includes(d)) sorted.push(d);
+    }
+    return sorted.sort((a, b) => a - b);
+  });
+
+  readonly availableFeeders = computed<string[]>(() => {
+    const members = this.sheets.members();
+    if (members.length > 0) {
+      const roles = members.map((m) => (m.isCurrentUser ? 'Вы' : m.role));
+      return [...new Set(roles)];
+    }
+    const mine = this.myRole();
+    const other = mine === 'Папа' ? 'Мама' : mine === 'Мама' ? 'Папа' : 'Родитель';
+    return ['Вы', other, 'Бабушка'];
+  });
 
   readonly dashboardItems = computed<BabyDashboardItem[]>(() => {
     const currentNow = this.now();
@@ -85,20 +144,37 @@ export class App implements OnInit, OnDestroy {
       );
       const lastRecord = babyRecords[0] || null;
 
-      let elapsedText = 'Ещё не кормили';
+      let elapsedText = 'Нет записей';
+      let remainingText = '';
+      let authorRole = '';
       let isReadyToFeed = true;
 
       if (lastRecord) {
         const diffMs = Math.max(0, currentNow - new Date(lastRecord.timestamp).getTime());
         isReadyToFeed = diffMs >= FEEDING_READY_MS;
-        elapsedText = this.formatElapsed(diffMs);
+        elapsedText = this.formatDuration(diffMs);
+
+        if (!isReadyToFeed) {
+          const remMs = Math.max(0, FEEDING_READY_MS - diffMs);
+          remainingText = `Ещё ${this.formatDuration(remMs)}`;
+        }
+
+        authorRole = this.formatAuthorRole(lastRecord.createdByEmail);
       }
 
       const total24hMl = babyRecords
         .filter((r) => new Date(r.timestamp).getTime() >= cutoff24h)
         .reduce((sum, r) => sum + r.volumeMl, 0);
 
-      return { baby, lastRecord, elapsedText, isReadyToFeed, total24hMl };
+      return {
+        baby,
+        lastRecord,
+        elapsedText,
+        remainingText,
+        authorRole,
+        isReadyToFeed,
+        total24hMl,
+      };
     });
   });
 
@@ -114,87 +190,155 @@ export class App implements OnInit, OnDestroy {
   });
 
   ngOnInit(): void {
-    this.applyThemeClass();
+    this.applyTheme(this.themeMode());
     this.timerId = setInterval(() => this.now.set(Date.now()), 30_000);
     document.addEventListener('visibilitychange', this.onVisibilityChange);
   }
 
   ngOnDestroy(): void {
     if (this.timerId) clearInterval(this.timerId);
+    if (this.toastTimer) clearTimeout(this.toastTimer);
     document.removeEventListener('visibilitychange', this.onVisibilityChange);
   }
 
-  toggleTheme(): void {
-    const next = !this.isLightTheme();
-    this.isLightTheme.set(next);
-    localStorage.setItem('bt_theme', next ? 'light' : 'dark');
-    this.applyThemeClass();
+  cycleTheme(): void {
+    const order: ThemeMode[] = ['dark', 'night', 'light'];
+    const next = order[(order.indexOf(this.themeMode()) + 1) % order.length];
+    this.themeMode.set(next);
+    localStorage.setItem('baby_tracker_theme', next);
+    this.applyTheme(next);
   }
 
-  private applyThemeClass(): void {
-    const isLight = this.isLightTheme();
-    document.documentElement.classList.toggle('light-theme', isLight);
-    document
-      .getElementById('theme-color-meta')
-      ?.setAttribute('content', isLight ? '#f4f6fa' : '#0d0f14');
+  private applyTheme(mode: ThemeMode): void {
+    document.documentElement.dataset['theme'] = mode;
+    const metaColors: Record<ThemeMode, string> = {
+      dark: '#0B0D12',
+      night: '#000000',
+      light: '#F2F3F7',
+    };
+    document.getElementById('theme-color-meta')?.setAttribute('content', metaColors[mode]);
   }
 
-  private formatElapsed(diffMs: number): string {
+  setMyRole(role: string): void {
+    this.myRole.set(role);
+    localStorage.setItem('baby_tracker_role', role);
+  }
+
+  formatAuthorRole(createdByEmail?: string | null): string {
+    if (!createdByEmail) return '';
+    const clean = createdByEmail.toLowerCase().trim();
+    const currentEmail = (this.sheets.currentUser()?.email || '').toLowerCase().trim();
+    if (clean === currentEmail) {
+      return 'Вы';
+    }
+    const member = this.sheets.members().find((m) => m.email === clean);
+    if (member) {
+      return member.role;
+    }
+    const mine = this.myRole();
+    if (mine === 'Папа') return 'Мама';
+    if (mine === 'Мама') return 'Папа';
+    return 'Близкий';
+  }
+
+  private formatDuration(diffMs: number): string {
     const totalMinutes = Math.floor(diffMs / 60_000);
     const hours = Math.floor(totalMinutes / 60);
     const minutes = totalMinutes % 60;
-    if (hours === 0) return `${minutes} мин назад`;
-    return `${hours}ч ${minutes}м назад`;
+    if (hours === 0) return `${minutes}м`;
+    return `${hours}ч ${minutes}м`;
   }
 
   updateDraftName(index: number, value: string): void {
-    this.draftNames.update((list) => {
+    this.draftBabies.update((list) => {
       const copy = [...list];
-      copy[index] = value;
+      copy[index] = { ...copy[index], name: value };
       return copy;
     });
   }
 
   addDraftChildField(): void {
-    if (this.draftNames().length < 5) {
-      this.draftNames.update((list) => [...list, '']);
-    }
+    const current = this.draftBabies();
+    if (current.length >= 5) return;
+
+    const usedColors = new Set(current.map((b) => b.accentColor));
+    const freePalette =
+      BABY_PALETTE.find((p) => !usedColors.has(p.accentColor)) ||
+      BABY_PALETTE[current.length % BABY_PALETTE.length];
+
+    this.draftBabies.update((list) => [
+      ...list,
+      { name: '', accentColor: freePalette.accentColor, bgTint: freePalette.bgTint },
+    ]);
   }
 
   removeDraftChildField(index: number): void {
-    if (this.draftNames().length > 1) {
-      this.draftNames.update((list) => list.filter((_, i) => i !== index));
+    if (this.draftBabies().length > 1) {
+      this.draftBabies.update((list) => list.filter((_, i) => i !== index));
     }
   }
 
   openSettings(): void {
-    const current = this.sheets.babies().map((b) => b.name);
-    this.draftNames.set(current.length > 0 ? current : ['', '', '']);
+    const current = this.sheets.babies();
+    if (current.length > 0) {
+      this.draftBabies.set(
+        current.map((b) => ({
+          id: b.id,
+          name: b.name,
+          accentColor: b.accentColor,
+          bgTint: b.bgTint,
+        })),
+      );
+    } else {
+      this.draftBabies.set(
+        BABY_PALETTE.slice(0, 3).map((p) => ({
+          name: '',
+          accentColor: p.accentColor,
+          bgTint: p.bgTint,
+        })),
+      );
+    }
+    this.sheets.loadMembers();
     this.activeTab.set('settings');
   }
 
   async saveBabiesSetup(): Promise<void> {
-    await this.sheets.saveBabies(this.draftNames());
+    await this.sheets.saveBabies(this.draftBabies());
     this.activeTab.set('dashboard');
-    this.notify('Состав семьи сохранён');
+    this.showToast('Малыши сохранены');
   }
 
-  async invitePartner(): Promise<void> {
-    const email = this.partnerEmail().trim();
-    if (!email) return;
+  async onSaveMember(event: { email: string; role: string; isNew: boolean }): Promise<void> {
     try {
-      await this.sheets.shareWithParent(email);
-      this.partnerEmail.set('');
-      this.notify(`Доступ открыт для ${email}`);
+      await this.sheets.saveMemberRole(event.email, event.role);
+      const myEmail = (this.sheets.currentUser()?.email || '').toLowerCase().trim();
+      if (event.email === myEmail) {
+        this.setMyRole(event.role);
+      }
+      this.showToast(
+        event.isNew ? `Приглашение отправлено: ${event.email}` : `Сохранено: ${event.role}`,
+      );
     } catch {
-      this.notify('Не удалось открыть доступ. Проверьте Gmail');
+      this.showToast('Не удалось сохранить участника. Проверьте Gmail');
+    }
+  }
+
+  async onRemoveMember(email: string): Promise<void> {
+    try {
+      await this.sheets.removeMember(email);
+      this.showToast('Участник убран из доступа');
+    } catch {
+      this.showToast('Не удалось убрать участника');
     }
   }
 
   openQuickLog(baby: BabyConfig): void {
     this.selectedBaby.set(baby);
-    this.timeOffsetMinutes.set(0);
-    const lastForBaby = this.sheets.records().find((r) => r.babyId === baby.id);
+    this.customFeedingDate.set(null);
+    this.selectedFeeder.set('Вы');
+    const lastForBaby = this.sheets
+      .records()
+      .find((r) => r.babyId === baby.id || r.babyName === baby.name);
     if (lastForBaby?.volumeMl) {
       this.selectedVolume.set(lastForBaby.volumeMl);
     }
@@ -202,10 +346,21 @@ export class App implements OnInit, OnDestroy {
 
   closeQuickLog(): void {
     this.selectedBaby.set(null);
+    this.customFeedingDate.set(null);
   }
 
-  shiftTime(minutes: number): void {
-    this.timeOffsetMinutes.update((v) => v + minutes);
+  setCustomTime(hhmm: string): void {
+    const [hStr, mStr] = hhmm.split(':');
+    const hours = Number(hStr);
+    const minutes = Number(mStr);
+    if (Number.isNaN(hours) || Number.isNaN(minutes)) return;
+
+    const d = new Date(this.now());
+    d.setHours(hours, minutes, 0, 0);
+    if (d.getTime() - this.now() > 60 * 60_000) {
+      d.setDate(d.getDate() - 1);
+    }
+    this.customFeedingDate.set(d);
   }
 
   async submitFeeding(): Promise<void> {
@@ -216,7 +371,7 @@ export class App implements OnInit, OnDestroy {
 
     await this.sheets.addFeeding(baby, this.feedingDate(), vol);
     this.closeQuickLog();
-    this.notify(`${baby.name}: записано ${vol} мл`);
+    this.showToast(`${baby.name}: записано ${vol} мл`);
   }
 
   askRemoveRecord(record: FeedingRecord): void {
@@ -233,10 +388,75 @@ export class App implements OnInit, OnDestroy {
 
     this.recordToDelete.set(null);
     await this.sheets.deleteRecord(record.id);
-    this.notify('Запись удалена');
+    this.showToast(`Удалено: ${record.babyName} (${record.volumeMl} мл)`, async () => {
+      const baby = this.sheets
+        .babies()
+        .find((b) => b.id === record.babyId || b.name === record.babyName) || {
+        id: record.babyId,
+        name: record.babyName,
+        accentColor: '#5b9bff',
+        bgTint: 'rgba(91, 155, 255, 0.12)',
+      };
+      await this.sheets.addFeeding(baby, new Date(record.timestamp), record.volumeMl);
+      this.showToast(`Восстановлено: ${record.babyName}`);
+    });
   }
 
-  private notify(message: string): void {
-    this.snackBar.open(message, 'ОК', { duration: 2500 });
+  async updateRecordVolume(record: FeedingRecord, volumeMl: number): Promise<void> {
+    const prevVolume = record.volumeMl;
+    await this.sheets.updateRecordVolume(record.id, volumeMl);
+    this.showToast(`Изменено: ${prevVolume} → ${volumeMl} мл`, async () => {
+      await this.sheets.updateRecordVolume(record.id, prevVolume);
+      this.showToast(`Возвращено: ${prevVolume} мл`);
+    });
+  }
+
+  showToast(message: string, onUndo?: () => Promise<void> | void): void {
+    if (this.toastTimer) clearTimeout(this.toastTimer);
+    this.toast.set({ message, onUndo });
+    this.toastTimer = setTimeout(() => this.dismissToast(), 5000);
+  }
+
+  dismissToast(): void {
+    if (this.toastTimer) clearTimeout(this.toastTimer);
+    this.toast.set(null);
+  }
+
+  async triggerToastUndo(): Promise<void> {
+    const current = this.toast();
+    this.dismissToast();
+    if (current?.onUndo) {
+      await current.onUndo();
+    }
+  }
+
+  cycleDraftColor(index: number): void {
+    this.draftBabies.update((list) => {
+      const target = list[index];
+      if (!target) return list;
+
+      const norm = (c: string) => (c || '').trim().toLowerCase();
+      const usedByOthers = new Set(
+        list.filter((_, i) => i !== index).map((b) => norm(b.accentColor)),
+      );
+      const currentIdx = Math.max(
+        0,
+        BABY_PALETTE.findIndex((p) => norm(p.accentColor) === norm(target.accentColor)),
+      );
+
+      for (let step = 1; step <= BABY_PALETTE.length; step++) {
+        const candidate = BABY_PALETTE[(currentIdx + step) % BABY_PALETTE.length];
+        if (!usedByOthers.has(norm(candidate.accentColor))) {
+          const copy = [...list];
+          copy[index] = {
+            ...target,
+            accentColor: candidate.accentColor,
+            bgTint: candidate.bgTint,
+          };
+          return copy;
+        }
+      }
+      return list;
+    });
   }
 }

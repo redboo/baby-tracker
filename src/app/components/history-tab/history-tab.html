@@ -1,54 +1,91 @@
-<section class="history-section">
-  <div class="summary-strip">
-    @for (item of dashboardItems(); track item.baby.id) {
-      <div class="summary-chip" [style.--baby-accent]="item.baby.accentColor">
-        <span class="dot"></span>
-        <span
-          >{{ item.baby.name }}: <strong>{{ item.total24hMl }} мл</strong></span
-        >
-      </div>
-    }
-  </div>
-
+<section class="history-wrap">
+  <!-- Фильтр по малышам с цветными точками -->
   <div class="filter-pills">
     <button
-      class="pill-btn"
+      type="button"
+      class="filter-pill"
       [class.active]="filterBabyId() === 'all'"
       (click)="filterChange.emit('all')"
     >
       Все
     </button>
-    @for (b of babies(); track b.id) {
+    @for (baby of babies(); track baby.id) {
       <button
-        class="pill-btn"
-        [class.active]="filterBabyId() === b.id"
-        (click)="filterChange.emit(b.id)"
+        type="button"
+        class="filter-pill"
+        [class.active]="filterBabyId() === baby.id"
+        (click)="filterChange.emit(baby.id)"
       >
-        {{ b.name }}
+        <span class="dot" [style.background]="baby.accentColor"></span>
+        {{ baby.name }}
       </button>
     }
   </div>
 
-  <div class="records-list">
-    @for (rec of records(); track rec.id) {
-      <div class="record-row">
-        <div class="record-info">
-          <div class="record-main">
-            <strong>{{ rec.babyName }}</strong> — {{ rec.volumeMl }} мл
-          </div>
-          <div class="record-sub">
-            {{ rec.timeDisplay }} ({{ rec.dateDisplay }})
-            @if (rec.createdByEmail) {
-              • {{ rec.createdByEmail.split('@')[0] }}
-            }
-          </div>
+  @if (records().length === 0) {
+    <div class="empty-card">За последние 24 часа записей нет</div>
+  } @else {
+    @for (group of groupedHistory(); track group.label) {
+      <div class="day-section">
+        <h3 class="day-title">{{ group.label }}</h3>
+
+        <div class="day-card">
+          @for (item of group.items; track item.record.id) {
+            <div class="history-row" [style.--c]="item.accentColor">
+              <span class="accent-bar" [style.background]="item.accentColor"></span>
+
+              <div class="row-info">
+                <div class="baby-name">{{ item.record.babyName }}</div>
+                <div class="row-meta num">
+                  <span>{{ item.record.timeDisplay }}</span>
+                  <span>·</span>
+                  <span>{{ item.agoText }}</span>
+                  @if (item.roleLabel) {
+                    <span>·</span>
+                    <span class="role-tag">{{ item.roleLabel }}</span>
+                  }
+                </div>
+              </div>
+
+              <div class="row-actions">
+                @if (editingRecordId() === item.record.id) {
+                  <input
+                    #volumeInput
+                    type="number"
+                    inputmode="numeric"
+                    class="vol-edit-input num"
+                    [ngModel]="editVolumeDraft()"
+                    (ngModelChange)="editVolumeDraft.set($event)"
+                    (blur)="saveEdit(item.record)"
+                    (keydown.enter)="volumeInput.blur()"
+                    (keydown.escape)="cancelEdit($event)"
+                  />
+                } @else {
+                  <button
+                    type="button"
+                    class="vol-pill num"
+                    (click)="startEdit(item.record)"
+                    aria-label="Изменить объём"
+                  >
+                    <strong>{{ item.record.volumeMl }}</strong>
+                    <span>мл</span>
+                    <mat-icon>edit</mat-icon>
+                  </button>
+                }
+
+                <button
+                  type="button"
+                  class="delete-btn"
+                  (click)="removeRecord.emit(item.record)"
+                  aria-label="Удалить"
+                >
+                  <mat-icon>delete_outline</mat-icon>
+                </button>
+              </div>
+            </div>
+          }
         </div>
-        <button mat-icon-button (click)="removeRecord.emit(rec)" aria-label="Удалить запись">
-          <mat-icon>delete_outline</mat-icon>
-        </button>
       </div>
-    } @empty {
-      <p class="empty-text">За последние 24 часа записей пока нет</p>
     }
-  </div>
+  }
 </section>

@@ -1,61 +1,183 @@
-<section class="panel-card">
-  <h2>Кто сегодня кушает?</h2>
-  <p class="subtitle">Укажите имена малышей (от 1 до 5). Цвета назначятся автоматически.</p>
+<div class="settings-wrap">
+  <!-- Панель 1: Малыши -->
+  <section class="panel">
+    <h2>Малыши</h2>
+    <p class="hint">От 1 до 5 детей. Перетащите за ручку, чтобы поменять порядок карточек.</p>
 
-  <div class="children-inputs">
-    @for (name of draftNames(); track $index) {
-      <div class="input-row">
-        <input
-          type="text"
-          class="text-input"
-          [placeholder]="'Имя ребёнка ' + ($index + 1)"
-          [ngModel]="name"
-          (ngModelChange)="nameChange.emit({ index: $index, value: $event })"
-        />
-        @if (draftNames().length > 1) {
-          <button mat-icon-button (click)="removeChild.emit($index)" aria-label="Удалить">
-            <mat-icon>close</mat-icon>
+    <div class="baby-list" cdkDropList (cdkDropListDropped)="onDropBaby($event)">
+      @for (baby of draftBabies(); track baby.id || $index) {
+        <div class="field-row" cdkDrag [style.--c]="baby.accentColor">
+          <button type="button" class="grip" cdkDragHandle aria-label="Переместить ребёнка">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="9" cy="6" r="1.6" />
+              <circle cx="15" cy="6" r="1.6" />
+              <circle cx="9" cy="12" r="1.6" />
+              <circle cx="15" cy="12" r="1.6" />
+              <circle cx="9" cy="18" r="1.6" />
+              <circle cx="15" cy="18" r="1.6" />
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            class="swatch"
+            [style.background]="baby.accentColor"
+            (click)="colorChange.emit($index)"
+            aria-label="Сменить цвет малыша"
+          ></button>
+
+          <input
+            type="text"
+            class="input"
+            maxlength="20"
+            placeholder="Имя"
+            [ngModel]="baby.name"
+            (ngModelChange)="nameChange.emit({ index: $index, value: $event })"
+          />
+
+          <button
+            type="button"
+            class="icon-btn"
+            (click)="removeChild.emit($index)"
+            [disabled]="draftBabies().length <= 1"
+            aria-label="Удалить ребёнка"
+          >
+            <svg class="i" viewBox="0 0 24 24">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        </div>
+      }
+    </div>
+
+    <button
+      type="button"
+      class="btn outline block"
+      (click)="addChild.emit()"
+      [disabled]="draftBabies().length >= 5"
+    >
+      + Добавить ребёнка
+    </button>
+
+    <button
+      type="button"
+      class="btn primary block"
+      (click)="saveBabies.emit()"
+      [disabled]="isLoading()"
+    >
+      Сохранить
+    </button>
+  </section>
+
+  <!-- Панель 2: Доступ и роли -->
+  @if (!needsOnboarding()) {
+    <section class="panel">
+      <h2>Доступ к базе</h2>
+      <p class="hint">Все, кто здесь есть, видят и пополняют общую базу кормлений.</p>
+
+      <div class="members">
+        @for (m of members(); track m.email) {
+          <button type="button" class="member" (click)="openEditMember(m)">
+            <span class="avatar" aria-hidden="true">{{ initialOf(m.role) }}</span>
+            <span class="txt">
+              <b>
+                {{ m.role }}
+                @if (m.isCurrentUser) {
+                  <span class="role">Вы</span>
+                }
+              </b>
+              <span>
+                @if (m.isCurrentUser) {
+                  Вы ·
+                } @else if (!m.hasRecords) {
+                  Приглашение отправлено ·
+                }
+                {{ m.email }}
+              </span>
+            </span>
+            <svg class="i chev" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9 6l6 6-6 6" />
+            </svg>
           </button>
         }
       </div>
-    }
-  </div>
 
-  @if (draftNames().length < 5) {
-    <button mat-stroked-button class="add-child-btn" (click)="addChild.emit()">
-      <mat-icon>add</mat-icon>
-      Добавить ребёнка
-    </button>
+      <button type="button" class="btn outline block" (click)="openAddMember()">
+        + Добавить пользователя
+      </button>
+    </section>
+
+    <div class="footer-links">
+      <button type="button" class="linkish" (click)="logout.emit()">Выйти</button>
+    </div>
   }
-
-  <button
-    mat-flat-button
-    class="primary-full-btn"
-    (click)="saveBabies.emit()"
-    [disabled]="isLoading()"
-  >
-    Сохранить малышей
-  </button>
-</section>
-
-<section class="panel-card">
-  <h3>Доступ для второго родителя</h3>
-  <p class="subtitle">Введите Gmail супруги или супруга, чтобы открыть общую базу кормлений.</p>
-  <div class="input-row">
-    <input
-      type="email"
-      class="text-input"
-      placeholder="partner@gmail.com"
-      [ngModel]="partnerEmail()"
-      (ngModelChange)="partnerEmailChange.emit($event)"
-    />
-    <button mat-flat-button (click)="invitePartner.emit()">Открыть</button>
-  </div>
-</section>
-
-<div class="settings-footer">
-  @if (!needsOnboarding()) {
-    <button mat-stroked-button (click)="backToDashboard.emit()">Назад к карточкам</button>
-  }
-  <button mat-button color="warn" (click)="logout.emit()">Выйти из аккаунта</button>
 </div>
+
+<!-- Шторка участника (без поля Имя) -->
+<div class="backdrop" [class.open]="sheetOpen()" (click)="closeSheet()"></div>
+<section class="sheet" [class.open]="sheetOpen()" role="dialog" aria-modal="true">
+  @if (sheetOpen()) {
+    <div class="grabber"></div>
+    <div class="sheet-head">
+      <h2>{{ isNewMember() ? 'Открыть доступ' : 'Участник' }}</h2>
+      <button
+        type="button"
+        class="icon-btn"
+        style="background: var(--surface-2)"
+        (click)="closeSheet()"
+        aria-label="Закрыть"
+      >
+        <svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
+    </div>
+
+    <div class="field">
+      <label class="field-label" for="mEmail">Gmail</label>
+      <input
+        class="input"
+        id="mEmail"
+        type="email"
+        placeholder="name@gmail.com"
+        [ngModel]="sheetEmail()"
+        (ngModelChange)="sheetEmail.set($event)"
+        [disabled]="!isNewMember()"
+      />
+    </div>
+
+    <div class="field">
+      <span class="field-label">Кто это</span>
+      <div class="role-grid">
+        @for (r of roles; track r) {
+          <button
+            type="button"
+            class="chip"
+            [attr.aria-pressed]="sheetRole() === r && !customRole()"
+            (click)="selectRole(r)"
+          >
+            {{ r }}
+          </button>
+        }
+      </div>
+      <input
+        class="input"
+        maxlength="20"
+        placeholder="Или своя подпись: крёстная, соседка…"
+        [ngModel]="customRole()"
+        (ngModelChange)="onCustomRoleInput($event)"
+      />
+    </div>
+
+    <button
+      type="button"
+      class="save"
+      (click)="submitMember()"
+      [disabled]="!sheetEmail().trim() || (!sheetRole() && !customRole().trim())"
+    >
+      {{ isNewMember() ? 'Отправить приглашение' : 'Сохранить' }}
+    </button>
+
+    @if (!isNewMember() && !isOwnerMember()) {
+      <button type="button" class="danger" (click)="deleteMember()">Убрать из семьи</button>
+    }
+  }
+</section>

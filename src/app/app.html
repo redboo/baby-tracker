@@ -3,32 +3,23 @@
   <header class="top-bar">
     <div class="brand">
       <mat-icon class="brand-icon">child_care</mat-icon>
-      <span class="brand-title">Малыши</span>
+      <h1 class="brand-title">{{ pageTitle() }}</h1>
     </div>
 
-    <div class="top-actions">
-      <button
-        mat-icon-button
-        (click)="toggleTheme()"
-        [attr.aria-label]="isLightTheme() ? 'Ночная тема' : 'Дневная тема'"
-      >
-        <mat-icon>{{ isLightTheme() ? 'dark_mode' : 'light_mode' }}</mat-icon>
-      </button>
-
-      @if (sheets.isAuthenticated()) {
-        <button
-          mat-icon-button
-          (click)="sheets.loadRecords()"
-          [disabled]="sheets.isLoading()"
-          aria-label="Обновить"
-        >
-          <mat-icon>sync</mat-icon>
-        </button>
-        <button mat-icon-button (click)="openSettings()" aria-label="Настройки">
-          <mat-icon>settings</mat-icon>
-        </button>
+    <button
+      type="button"
+      class="icon-btn"
+      (click)="cycleTheme()"
+      [attr.aria-label]="'Тема: ' + themeMode()"
+    >
+      @if (themeMode() === 'night') {
+        <mat-icon>bedtime</mat-icon>
+      } @else if (themeMode() === 'light') {
+        <mat-icon>light_mode</mat-icon>
+      } @else {
+        <mat-icon>dark_mode</mat-icon>
       }
-    </div>
+    </button>
   </header>
 
   @if (sheets.error(); as err) {
@@ -42,96 +33,120 @@
         <div class="hero-badge">
           <mat-icon>local_drink</mat-icon>
         </div>
-        <h1>Трекер кормлений</h1>
+        <h2>Трекер кормлений</h2>
         <p class="subtitle">
           Общая таблица для обоих родителей с синхронизацией в реальном времени
         </p>
 
         <button mat-flat-button class="google-btn" (click)="sheets.login()">
-          <mat-icon>login</mat-icon>
           Войти через Google
         </button>
       </div>
     </main>
   }
 
-  <!-- ЭКРАН 2: Первичная настройка или Настройки семьи -->
-  @else if (sheets.needsOnboarding() || activeTab() === 'settings') {
-    <main class="content-area">
-      <app-settings-tab
-        [draftNames]="draftNames()"
-        [partnerEmail]="partnerEmail()"
-        [isLoading]="sheets.isLoading()"
-        [needsOnboarding]="sheets.needsOnboarding()"
-        (nameChange)="updateDraftName($event.index, $event.value)"
-        (addChild)="addDraftChildField()"
-        (removeChild)="removeDraftChildField($event)"
-        (saveBabies)="saveBabiesSetup()"
-        (partnerEmailChange)="partnerEmail.set($event)"
-        (invitePartner)="invitePartner()"
-        (backToDashboard)="activeTab.set('dashboard')"
-        (logout)="sheets.logout()"
-      />
-    </main>
-  }
-
-  <!-- ЭКРАН 3: Дашборд и История -->
+  <!-- ЭКРАН 2: Рабочая область -->
   @else {
     <main class="content-area">
-      @if (activeTab() === 'dashboard') {
-        <div class="babies-stack">
+      @if (sheets.needsOnboarding() || activeTab() === 'settings') {
+        <app-settings-tab
+          [draftBabies]="draftBabies()"
+          [members]="sheets.members()"
+          [isLoading]="sheets.isLoading()"
+          [needsOnboarding]="sheets.needsOnboarding()"
+          (nameChange)="updateDraftName($event.index, $event.value)"
+          (colorChange)="cycleDraftColor($event)"
+          (reorderBabies)="draftBabies.set($event)"
+          (addChild)="addDraftChildField()"
+          (removeChild)="removeDraftChildField($event)"
+          (saveBabies)="saveBabiesSetup()"
+          (saveMember)="onSaveMember($event)"
+          (removeMember)="onRemoveMember($event)"
+          (logout)="sheets.logout()"
+        />
+      } @else if (activeTab() === 'dashboard') {
+        <div class="cards">
           @for (item of dashboardItems(); track item.baby.id) {
             <app-baby-card [item]="item" (selectBaby)="openQuickLog($event)" />
           }
         </div>
-      }
-
-      @if (activeTab() === 'history') {
+      } @else if (activeTab() === 'history') {
         <app-history-tab
-          [dashboardItems]="dashboardItems()"
           [babies]="sheets.babies()"
           [records]="records24h()"
           [filterBabyId]="historyFilterBabyId()"
+          [currentUserEmail]="sheets.currentUser()?.email || ''"
+          [myRole]="myRole()"
+          [now]="now()"
           (filterChange)="historyFilterBabyId.set($event)"
           (removeRecord)="askRemoveRecord($event)"
+          (updateVolume)="updateRecordVolume($event.record, $event.volumeMl)"
         />
       }
     </main>
 
-    <!-- Нижняя навигация -->
-    <nav class="bottom-nav">
-      <button
-        class="nav-item"
-        [class.active]="activeTab() === 'dashboard'"
-        (click)="activeTab.set('dashboard')"
-      >
-        <mat-icon>dashboard</mat-icon>
-        <span>Кормление</span>
-      </button>
-      <button
-        class="nav-item"
-        [class.active]="activeTab() === 'history'"
-        (click)="activeTab.set('history')"
-      >
-        <mat-icon>history</mat-icon>
-        <span>За 24 часа</span>
-      </button>
-    </nav>
+    <!-- Плавающая нижняя навигация (скрыта на первичном онбординге) -->
+    @if (!sheets.needsOnboarding()) {
+      <nav class="tabs" aria-label="Разделы">
+        <button
+          type="button"
+          class="tab"
+          [attr.aria-current]="activeTab() === 'dashboard' ? 'page' : null"
+          (click)="activeTab.set('dashboard')"
+        >
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z" />
+          </svg>
+          Сегодня
+        </button>
+
+        <button
+          type="button"
+          class="tab"
+          [attr.aria-current]="activeTab() === 'history' ? 'page' : null"
+          (click)="activeTab.set('history')"
+        >
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="8" />
+            <path d="M12 8v4l3 2" />
+          </svg>
+          История
+        </button>
+
+        <button
+          type="button"
+          class="tab"
+          [attr.aria-current]="activeTab() === 'settings' ? 'page' : null"
+          (click)="openSettings()"
+        >
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" />
+            <path
+              d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"
+            />
+          </svg>
+          Настройки
+        </button>
+      </nav>
+    }
   }
 
-  <!-- Выезжающая шторка быстрого ввода -->
+  <!-- Шторка быстрого ввода -->
   @if (selectedBaby(); as baby) {
     <app-quick-log-sheet
       [baby]="baby"
       [feedingTimeFormatted]="feedingTimeFormatted()"
-      [timeOffsetMinutes]="timeOffsetMinutes()"
+      [isCustomTime]="!!customFeedingDate()"
       [selectedVolume]="selectedVolume()"
-      [volumePresets]="volumePresets"
+      [smartPresets]="smartVolumePresets()"
+      [feederRoles]="availableFeeders()"
+      [selectedFeeder]="selectedFeeder()"
       [isLoading]="sheets.isLoading()"
       (closeSheet)="closeQuickLog()"
-      (shiftTime)="shiftTime($event)"
-      (resetTime)="timeOffsetMinutes.set(0)"
+      (timeChange)="setCustomTime($event)"
+      (resetTime)="customFeedingDate.set(null)"
       (volumeChange)="selectedVolume.set($event)"
+      (feederChange)="selectedFeeder.set($event)"
       (submitFeeding)="submitFeeding()"
     />
   }
@@ -158,6 +173,20 @@
             Удалить
           </button>
         </div>
+      </div>
+    </div>
+  }
+
+  <!-- Всплывающее оповещение (Toast) -->
+  @if (toast(); as t) {
+    <div class="toast-banner" role="status" aria-live="polite">
+      <span class="toast-text num">{{ t.message }}</span>
+
+      <div class="toast-actions">
+        @if (t.onUndo) {
+          <button type="button" class="toast-undo" (click)="triggerToastUndo()">Отменить</button>
+        }
+        <button type="button" class="toast-ok" (click)="dismissToast()">ОК</button>
       </div>
     </div>
   }

@@ -1,38 +1,51 @@
 @let data = item();
-<article
-  class="baby-card"
-  [class.is-ready]="data.isReadyToFeed"
-  [style.--baby-accent]="data.baby.accentColor"
+<button
+  type="button"
+  class="card"
+  [class.ready]="data.isReadyToFeed"
+  [class.waiting]="data.lastRecord && !data.isReadyToFeed"
+  [style.--c]="data.baby.accentColor"
   [style.--baby-tint]="data.baby.bgTint"
   (click)="selectBaby.emit(data.baby)"
 >
-  <div class="card-top">
-    <div>
-      <span class="color-dot"></span>
-      <h2 class="baby-name">{{ data.baby.name }}</h2>
+  <div class="card-body">
+    <div class="card-row">
+      <span class="name">{{ data.baby.name }}</span>
+
+      @if (data.lastRecord) {
+        <span class="status num">
+          @if (data.isReadyToFeed) {
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 12.5l4.5 4.5L19 7.5" />
+            </svg>
+            Можно кормить
+          } @else {
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="8.5" />
+              <path d="M12 7.5V12l3 2" />
+            </svg>
+            {{ data.remainingText }}
+          }
+        </span>
+      }
     </div>
 
-    @if (data.isReadyToFeed) {
-      <span class="ready-badge">
-        <mat-icon>check_circle</mat-icon>
-        Можно кормить
-      </span>
-    } @else {
-      <span class="wait-badge">Отдыхает</span>
-    }
-  </div>
-
-  <div class="card-timer">{{ data.elapsedText }}</div>
-
-  <div class="card-meta">
     @if (data.lastRecord) {
-      <span
-        >{{ data.lastRecord.timeDisplay }} •
-        <strong>{{ data.lastRecord.volumeMl }} мл</strong></span
-      >
+      <span class="ago num">{{ data.elapsedText }}<em>назад</em></span>
+      <div class="meta-row">
+        <span class="meta">
+          {{ data.lastRecord.timeDisplay }} · <b>{{ data.lastRecord.volumeMl }} мл</b>
+          @if (data.authorRole) {
+            · {{ data.authorRole }}
+          }
+        </span>
+        <span class="total-24h num"
+          >За 24ч: <b>{{ data.total24hMl }} мл</b></span
+        >
+      </div>
     } @else {
-      <span>Нажмите, чтобы записать первое кормление</span>
+      <span class="ago num">Нет записей</span>
+      <span class="meta">Нажмите, чтобы добавить</span>
     }
-    <span class="total-day">За 24ч: {{ data.total24hMl }} мл</span>
   </div>
-</article>
+</button>
