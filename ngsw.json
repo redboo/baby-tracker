@@ -1,7 +1,7 @@
 {
   "configVersion": 1,
-  "timestamp": 1797449774078,
-  "index": "/baby-tracker/index.html",
+  "timestamp": 1797450492034,
+  "index": "/index.html",
   "assetGroups": [
     {
       "name": "app",
@@ -11,13 +11,13 @@
         "ignoreVary": true
       },
       "urls": [
-        "/baby-tracker/chunk-2NFLSA4Y.js",
-        "/baby-tracker/chunk-SDU2TAVH.js",
-        "/baby-tracker/favicon.ico",
-        "/baby-tracker/index.html",
-        "/baby-tracker/main-J3EQ6VJX.js",
-        "/baby-tracker/manifest.webmanifest",
-        "/baby-tracker/styles-BNL4YNIK.css"
+        "/chunk-2NFLSA4Y.js",
+        "/chunk-SDU2TAVH.js",
+        "/favicon.ico",
+        "/index.html",
+        "/main-MAKS56JN.js",
+        "/manifest.webmanifest",
+        "/styles-BNL4YNIK.css"
       ],
       "patterns": []
     },
@@ -29,35 +29,35 @@
         "ignoreVary": true
       },
       "urls": [
-        "/baby-tracker/icons/icon-128x128.png",
-        "/baby-tracker/icons/icon-144x144.png",
-        "/baby-tracker/icons/icon-152x152.png",
-        "/baby-tracker/icons/icon-192x192.png",
-        "/baby-tracker/icons/icon-384x384.png",
-        "/baby-tracker/icons/icon-512x512.png",
-        "/baby-tracker/icons/icon-72x72.png",
-        "/baby-tracker/icons/icon-96x96.png"
+        "/icons/icon-128x128.png",
+        "/icons/icon-144x144.png",
+        "/icons/icon-152x152.png",
+        "/icons/icon-192x192.png",
+        "/icons/icon-384x384.png",
+        "/icons/icon-512x512.png",
+        "/icons/icon-72x72.png",
+        "/icons/icon-96x96.png"
       ],
       "patterns": []
     }
   ],
   "dataGroups": [],
   "hashTable": {
-    "/baby-tracker/chunk-2NFLSA4Y.js": "a26cd3e959939fe26b8cfc160ad681ba7b6b4468",
-    "/baby-tracker/chunk-SDU2TAVH.js": "f793cc6f4cbc51adabdddbb719cb08444c4f5e15",
-    "/baby-tracker/favicon.ico": "9c39f434fe1261f68c5e3eefdf734630d99c5670",
-    "/baby-tracker/icons/icon-128x128.png": "f912963bdc6d5a38d8f1dd0afbaab2ce8d657acb",
-    "/baby-tracker/icons/icon-144x144.png": "b155fd5f2fd5d2ea7760721063003c4cd95fd783",
-    "/baby-tracker/icons/icon-152x152.png": "eae6e0f0c8afb8aaae339e2a569b43e9238e5e6c",
-    "/baby-tracker/icons/icon-192x192.png": "15c4180454633880d98674aa7394656196c91584",
-    "/baby-tracker/icons/icon-384x384.png": "94a915751ef6c9282df9aea405ad679230631814",
-    "/baby-tracker/icons/icon-512x512.png": "1de182f76f7329dfa8f9fcdd1fdcdd695bea6a99",
-    "/baby-tracker/icons/icon-72x72.png": "aa88a6096bd973be7f6d7a5489bfa6bc2463f8c4",
-    "/baby-tracker/icons/icon-96x96.png": "7fb8f59c30ce2ff12c700321a0b39e14b3dc8f95",
-    "/baby-tracker/index.html": "1e9154c8f82588d43e80586ca31e74e8dddccda3",
-    "/baby-tracker/main-J3EQ6VJX.js": "81b16c0c33d0252af3866a4c5b7bf8c2d5026056",
-    "/baby-tracker/manifest.webmanifest": "fb9e71ac56d681476ab16f8939dfa09c9c70cb8c",
-    "/baby-tracker/styles-BNL4YNIK.css": "d15587725923f29703a9fbbe72d2eb9c263de5a9"
+    "/chunk-2NFLSA4Y.js": "a26cd3e959939fe26b8cfc160ad681ba7b6b4468",
+    "/chunk-SDU2TAVH.js": "f793cc6f4cbc51adabdddbb719cb08444c4f5e15",
+    "/favicon.ico": "9c39f434fe1261f68c5e3eefdf734630d99c5670",
+    "/icons/icon-128x128.png": "f912963bdc6d5a38d8f1dd0afbaab2ce8d657acb",
+    "/icons/icon-144x144.png": "b155fd5f2fd5d2ea7760721063003c4cd95fd783",
+    "/icons/icon-152x152.png": "eae6e0f0c8afb8aaae339e2a569b43e9238e5e6c",
+    "/icons/icon-192x192.png": "15c4180454633880d98674aa7394656196c91584",
+    "/icons/icon-384x384.png": "94a915751ef6c9282df9aea405ad679230631814",
+    "/icons/icon-512x512.png": "1de182f76f7329dfa8f9fcdd1fdcdd695bea6a99",
+    "/icons/icon-72x72.png": "aa88a6096bd973be7f6d7a5489bfa6bc2463f8c4",
+    "/icons/icon-96x96.png": "7fb8f59c30ce2ff12c700321a0b39e14b3dc8f95",
+    "/index.html": "a51674ac3c5f23497b40153a779ade1f1a1ff912",
+    "/main-MAKS56JN.js": "869bfa7ad524a55341d1cfbde5f6961bf866dd49",
+    "/manifest.webmanifest": "fb9e71ac56d681476ab16f8939dfa09c9c70cb8c",
+    "/styles-BNL4YNIK.css": "d15587725923f29703a9fbbe72d2eb9c263de5a9"
   },
   "navigationUrls": [
     {
