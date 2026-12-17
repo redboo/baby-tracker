@@ -2,7 +2,7 @@
 
 Простой и быстрый трекер кормлений (PWA), созданный для родителей, бабушек и нянь. Работает прямо из браузера как полноценное приложение, синхронизируется в реальном времени и бережёт глаза во время ночных кормлений.
 
-🔗 **Открыть приложение:** [redboo.github.io/baby-tracker](https://github.io)
+🔗 **Открыть приложение:** [redboo.github.io/baby-tracker](https://redboo.github.io/baby-tracker)
 
 ---
 
@@ -20,13 +20,13 @@
 
 ### iPhone (Safari)
 
-1. Откройте [redboo.github.io/baby-tracker](https://github.io) в браузере **Safari**.
+1. Откройте [redboo.github.io/baby-tracker](https://redboo.github.io/baby-tracker) в браузере **Safari**.
 2. Нажмите кнопку **«Поделиться»** (квадрат со стрелкой вверх внизу экрана).
 3. Выберите **«На экран „Домой“»** → **«Добавить»**.
 
 ### Android (Chrome)
 
-1. Откройте [redboo.github.io/baby-tracker](https://github.io) в **Chrome**.
+1. Откройте [redboo.github.io/baby-tracker](https://redboo.github.io/baby-tracker) в **Chrome**.
 2. Нажмите на меню **⋮** в правом верхнем углу.
 3. Выберите **«Добавить на гл. экран»** или **«Установить приложение»**.
 
