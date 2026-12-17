@@ -27,9 +27,13 @@
   }
 }
 
-.baby-list {
+.baby-list,
+.members {
   display: flex;
   flex-direction: column;
+}
+
+.baby-list {
   gap: 10px;
 }
 
@@ -37,6 +41,25 @@
   display: flex;
   gap: 8px;
   align-items: center;
+}
+
+.grip,
+.swatch,
+.icon-btn,
+.btn,
+.member,
+.linkish,
+.chip,
+.save,
+.danger {
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
 }
 
 .grip {
@@ -47,7 +70,6 @@
   place-items: center;
   color: var(--muted);
   border-radius: 10px;
-  border: 0;
   background: transparent;
   touch-action: none;
   cursor: grab;
@@ -67,12 +89,10 @@
 .swatch {
   width: 18px;
   height: 18px;
-  border-radius: 50%;
-  border: 0;
   padding: 0;
+  border-radius: 50%;
   background: var(--c);
   flex: none;
-  cursor: pointer;
   transition: transform 0.15s;
 
   &:active {
@@ -106,18 +126,11 @@
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  border: 0;
   background: var(--surface-2);
   color: var(--text);
   display: grid;
   place-items: center;
   flex: none;
-  cursor: pointer;
-
-  &:disabled {
-    opacity: 0.3;
-    cursor: not-allowed;
-  }
 }
 
 svg.i {
@@ -134,15 +147,12 @@ svg.i {
   height: 46px;
   border-radius: 14px;
   padding: 0 18px;
-  border: 0;
-  font: inherit;
   font-weight: 600;
   font-size: 15px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  cursor: pointer;
 
   &.primary {
     background: var(--text);
@@ -164,16 +174,6 @@ svg.i {
   &.block {
     width: 100%;
   }
-
-  &:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
-}
-
-.members {
-  display: flex;
-  flex-direction: column;
 }
 
 .member {
@@ -183,16 +183,37 @@ svg.i {
   width: 100%;
   text-align: left;
   padding: 10px 0;
-  border: 0;
   border-top: 1px solid var(--line);
   background: transparent;
   color: var(--text);
-  font: inherit;
-  cursor: pointer;
 
   &:first-child {
     border-top: 0;
     padding-top: 0;
+  }
+
+  .txt {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+
+    b {
+      font-size: 15px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    span {
+      font-size: 13px;
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
   }
 }
 
@@ -206,30 +227,6 @@ svg.i {
   place-items: center;
   font-weight: 700;
   font-size: 15px;
-}
-
-.member .txt {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-
-  b {
-    font-size: 15px;
-    font-weight: 600;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  span {
-    font-size: 13px;
-    color: var(--muted);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
 }
 
 .role {
@@ -253,18 +250,81 @@ svg.i {
   padding: 0 4px;
 }
 
-.linkish {
-  border: 0;
+.linkish,
+.danger {
   background: transparent;
   color: #ff7a7a;
-  font: inherit;
   font-weight: 600;
   font-size: 15px;
-  padding: 8px 4px;
-  cursor: pointer;
 }
 
-/* Шторка участника из index.html */
+.linkish {
+  padding: 8px 4px;
+}
+
+.danger {
+  height: 46px;
+  border-radius: 14px;
+}
+
+/* Футер приложения */
+.app-about {
+  margin-top: 8px;
+  padding: 8px 0 12px;
+  text-align: center;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--muted);
+
+  p {
+    margin: 0;
+  }
+
+  strong {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  a {
+    color: var(--muted);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    transition: color 0.15s;
+
+    &:hover,
+    &:active {
+      color: var(--text);
+    }
+  }
+}
+
+.heart {
+  display: inline-block;
+  color: #ff5c7c;
+  animation: heartbeat 2.4s ease-in-out infinite;
+  transform-origin: center;
+}
+
+@keyframes heartbeat {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  14% {
+    transform: scale(1.26);
+  }
+  28% {
+    transform: scale(1);
+  }
+  42% {
+    transform: scale(1.18);
+  }
+  56% {
+    transform: scale(1);
+  }
+}
+
+/* Шторка участника */
 .backdrop {
   position: fixed;
   inset: 0;
@@ -347,13 +407,10 @@ svg.i {
 .chip {
   padding: 8px 16px;
   border-radius: 999px;
-  border: 0;
   background: var(--surface-2);
   color: var(--text);
-  font: inherit;
   font-size: 14px;
   font-weight: 500;
-  cursor: pointer;
 
   &[aria-pressed='true'] {
     background: var(--text);
@@ -364,30 +421,10 @@ svg.i {
 .save {
   height: 54px;
   border-radius: 18px;
-  border: 0;
   background: var(--c);
   color: var(--bg);
-  font: inherit;
   font-weight: 700;
   font-size: 16px;
-  cursor: pointer;
-
-  &:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
-}
-
-.danger {
-  height: 46px;
-  border-radius: 14px;
-  border: 0;
-  background: transparent;
-  color: #ff7a7a;
-  font: inherit;
-  font-weight: 600;
-  font-size: 15px;
-  cursor: pointer;
 }
 
 .cdk-drag-preview {

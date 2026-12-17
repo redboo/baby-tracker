@@ -2,6 +2,7 @@ import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-
 import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
+import pkg from '../../../../package.json';
 import { DraftBaby, FamilyMember } from '../../models/feeding.model';
 
 export const ROLES = [
@@ -31,6 +32,7 @@ export class SettingsTab {
   readonly isLoading = input.required<boolean>();
   readonly needsOnboarding = input<boolean>(false);
 
+  readonly appVersion = pkg.version;
   readonly roles = ROLES;
 
   readonly sheetOpen = signal<boolean>(false);
