@@ -1,7 +1,16 @@
 import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
-import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  inject,
+  input,
+  OnInit,
+  output,
+  signal,
+} from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
+import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
+import QRCode from 'qrcode';
 import pkg from '../../../../package.json';
 import { DraftBaby, FamilyMember } from '../../models/feeding.model';
 
@@ -21,21 +30,28 @@ export const ROLES = [
 
 @Component({
   selector: 'app-settings-tab',
-  imports: [FormsModule, MatIconModule, DragDropModule],
+  imports: [MatIconModule, DragDropModule],
   templateUrl: './settings-tab.html',
   styleUrl: './settings-tab.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class SettingsTab {
+export class SettingsTab implements OnInit {
+  private readonly sanitizer = inject(DomSanitizer);
+
   readonly draftBabies = input.required<DraftBaby[]>();
   readonly members = input<FamilyMember[]>([]);
   readonly isLoading = input.required<boolean>();
   readonly needsOnboarding = input<boolean>(false);
 
   readonly appVersion = pkg.version;
+  readonly appUrl = ['https:/', 'redboo.github.io', 'baby-tracker', ''].join('/');
+  readonly githubUrl = ['https:/', 'github.com', 'redboo', 'baby-tracker'].join('/');
+  readonly authorUrl = ['https:/', 'vk.ru', 'redboodha'].join('/');
   readonly roles = ROLES;
 
   readonly sheetOpen = signal<boolean>(false);
+  readonly qrSheetOpen = signal<boolean>(false);
+  readonly qrSvg = signal<SafeHtml>('');
   readonly isNewMember = signal<boolean>(false);
   readonly isOwnerMember = signal<boolean>(false);
   readonly sheetEmail = signal<string>('');
@@ -50,13 +66,70 @@ export class SettingsTab {
   readonly saveMember = output<{ email: string; role: string; isNew: boolean }>();
   readonly removeMember = output<string>();
   readonly logout = output<void>();
+  readonly notify = output<string>();
 
   readonly colorChange = output<number>();
+
+  async ngOnInit(): Promise<void> {
+    try {
+      const svgString = await QRCode.toString(this.appUrl, {
+        type: 'svg',
+        margin: 1,
+        color: {
+          dark: '#0f172a',
+          light: '#ffffff',
+        },
+      });
+      this.qrSvg.set(this.sanitizer.bypassSecurityTrustHtml(svgString));
+    } catch {
+      // Игнорируем ошибку генерации SVG
+    }
+  }
+
+  inputVal(event: Event): string {
+    return (event.target as HTMLInputElement).value;
+  }
 
   onDropBaby(event: CdkDragDrop<DraftBaby[]>): void {
     const list = [...this.draftBabies()];
     moveItemInArray(list, event.previousIndex, event.currentIndex);
     this.reorderBabies.emit(list);
+  }
+
+  async shareApp(): Promise<void> {
+    const shareData: ShareData = {
+      title: 'Малыши — трекер кормлений',
+      text: 'Удобный семейный трекер кормлений с ночным режимом и общей базой для мамы и папы 🍼',
+      url: this.appUrl,
+    };
+
+    if (navigator.share) {
+      try {
+        await navigator.share(shareData);
+        return;
+      } catch (err) {
+        if ((err as DOMException)?.name === 'AbortError') return;
+      }
+    }
+
+    await this.copyAppLink();
+  }
+
+  async copyAppLink(): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(this.appUrl);
+      this.notify.emit('Ссылка скопирована');
+    } catch {
+      this.notify.emit('Не удалось скопировать ссылку');
+    }
+  }
+
+  openQrSheet(): void {
+    this.qrSheetOpen.set(true);
+  }
+
+  closeQrSheet(): void {
+    this.qrSheetOpen.set(false);
   }
 
   openEditMember(member: FamilyMember): void {

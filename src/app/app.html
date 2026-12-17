@@ -63,6 +63,7 @@
           (saveMember)="onSaveMember($event)"
           (removeMember)="onRemoveMember($event)"
           (logout)="sheets.logout()"
+          (notify)="showToast($event)"
         />
       } @else if (activeTab() === 'dashboard') {
         <div class="cards">

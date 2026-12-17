@@ -31,8 +31,8 @@
             class="input"
             maxlength="20"
             placeholder="Имя"
-            [ngModel]="baby.name"
-            (ngModelChange)="nameChange.emit({ index: $index, value: $event })"
+            [value]="baby.name"
+            (input)="nameChange.emit({ index: $index, value: inputVal($event) })"
           />
 
           <button
@@ -61,7 +61,7 @@
 
     <button
       type="button"
-      class="btn primary block"
+      class="btn primary pill block"
       (click)="saveBabies.emit()"
       [disabled]="isLoading()"
     >
@@ -107,6 +107,36 @@
       </button>
     </section>
 
+    <!-- Панель 3: Поделиться приложением -->
+    <section class="panel">
+      <h2>Поделиться приложением</h2>
+      <p class="hint">
+        Отправьте ссылку в мессенджер или покажите QR-код при встрече — каждая семья создаёт свою
+        отдельную базу.
+      </p>
+
+      <div class="share-actions">
+        <button type="button" class="btn ghost pill" (click)="shareApp()">
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7" />
+            <polyline points="16 6 12 2 8 6" />
+            <line x1="12" y1="2" x2="12" y2="15" />
+          </svg>
+          Отправить
+        </button>
+
+        <button type="button" class="btn ghost pill" (click)="openQrSheet()">
+          <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1" />
+            <rect x="14" y="3" width="7" height="7" rx="1" />
+            <rect x="3" y="14" width="7" height="7" rx="1" />
+            <path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 20h2M20 14v2" />
+          </svg>
+          QR-код
+        </button>
+      </div>
+    </section>
+
     <div class="footer-links">
       <button type="button" class="linkish" (click)="logout.emit()">Выйти</button>
     </div>
@@ -115,19 +145,14 @@
       <p><strong>Малыши</strong> · сделано с <span class="heart" aria-hidden="true">❤️</span></p>
       <p>
         версия {{ appVersion }} ·
-        <a href="https://github.com/redboo/baby-tracker" target="_blank" rel="noopener noreferrer"
-          >GitHub</a
-        >
-        ·
-        <a href="https://vk.ru/redboodha" target="_blank" rel="noopener noreferrer"
-          >Написать автору</a
-        >
+        <a [href]="githubUrl" target="_blank" rel="noopener noreferrer">GitHub</a> ·
+        <a [href]="authorUrl" target="_blank" rel="noopener noreferrer">Написать автору</a>
       </p>
     </footer>
   }
 </div>
 
-<!-- Шторка участника (без поля Имя) -->
+<!-- Шторка участника -->
 <div class="backdrop" [class.open]="sheetOpen()" (click)="closeSheet()"></div>
 <section class="sheet" [class.open]="sheetOpen()" role="dialog" aria-modal="true">
   @if (sheetOpen()) {
@@ -152,8 +177,8 @@
         id="mEmail"
         type="email"
         placeholder="name@gmail.com"
-        [ngModel]="sheetEmail()"
-        (ngModelChange)="sheetEmail.set($event)"
+        [value]="sheetEmail()"
+        (input)="sheetEmail.set(inputVal($event))"
         [disabled]="!isNewMember()"
       />
     </div>
@@ -176,8 +201,8 @@
         class="input"
         maxlength="20"
         placeholder="Или своя подпись: крёстная, соседка…"
-        [ngModel]="customRole()"
-        (ngModelChange)="onCustomRoleInput($event)"
+        [value]="customRole()"
+        (input)="onCustomRoleInput(inputVal($event))"
       />
     </div>
 
@@ -193,5 +218,33 @@
     @if (!isNewMember() && !isOwnerMember()) {
       <button type="button" class="danger" (click)="deleteMember()">Убрать из семьи</button>
     }
+  }
+</section>
+
+<!-- Шторка с QR-кодом -->
+<div class="backdrop" [class.open]="qrSheetOpen()" (click)="closeQrSheet()"></div>
+<section class="sheet" [class.open]="qrSheetOpen()" role="dialog" aria-modal="true">
+  @if (qrSheetOpen()) {
+    <div class="grabber"></div>
+    <div class="sheet-head">
+      <h2>QR-код приложения</h2>
+      <button
+        type="button"
+        class="icon-btn"
+        style="background: var(--surface-2)"
+        (click)="closeQrSheet()"
+        aria-label="Закрыть"
+      >
+        <svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
+    </div>
+
+    <p class="qr-caption">Наведите камеру телефона, чтобы открыть трекер и добавить на экран</p>
+
+    <div class="qr-box" [innerHTML]="qrSvg()" aria-label="QR-код для перехода в приложение"></div>
+
+    <button type="button" class="btn primary pill block" (click)="copyAppLink()">
+      Скопировать ссылку
+    </button>
   }
 </section>

@@ -171,9 +171,19 @@ svg.i {
     border-radius: 999px;
   }
 
+  &.pill {
+    border-radius: 999px;
+  }
+
   &.block {
     width: 100%;
   }
+}
+
+.share-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
 }
 
 .member {
@@ -324,7 +334,7 @@ svg.i {
   }
 }
 
-/* Шторка участника */
+/* Шторка участника и QR-кода */
 .backdrop {
   position: fixed;
   inset: 0;
@@ -383,6 +393,32 @@ svg.i {
     margin: 0;
     font-size: 20px;
     font-weight: 700;
+  }
+}
+
+.qr-caption {
+  margin: -6px 0 0;
+  font-size: 13.5px;
+  color: var(--muted);
+  line-height: 1.45;
+  text-align: center;
+}
+
+.qr-box {
+  width: 216px;
+  height: 216px;
+  margin: 0 auto;
+  padding: 14px;
+  background: #ffffff;
+  border-radius: 24px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+  display: grid;
+  place-items: center;
+
+  ::ng-deep svg {
+    width: 100%;
+    height: 100%;
+    display: block;
   }
 }
 
