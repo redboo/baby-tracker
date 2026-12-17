@@ -1,0 +1,89 @@
+/* Единая система кнопок приложения */
+.btn {
+  height: 46px;
+  padding: 0 18px;
+  border-radius: 14px;
+  border: 0;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition:
+    transform 0.1s ease,
+    opacity 0.15s ease;
+
+  &:active:not(:disabled) {
+    transform: scale(0.98);
+    opacity: 0.9;
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  &.primary {
+    background: var(--text);
+    color: var(--bg);
+  }
+
+  &.ghost {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+
+  &.outline {
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--muted);
+    border-radius: 999px;
+  }
+
+  &.pill {
+    border-radius: 999px;
+  }
+
+  &.block {
+    width: 100%;
+  }
+
+  &.danger {
+    background: #ef4444;
+    color: #ffffff;
+  }
+}
+
+/* Обратная совместимость со старыми классами */
+.primary-full-btn,
+.google-btn {
+  @extend .btn;
+  @extend .primary;
+  @extend .pill;
+  @extend .block;
+}
+
+.pill-btn,
+.chip-btn {
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 500;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+
+  &.active,
+  &.selected {
+    background: var(--text);
+    color: var(--bg);
+  }
+}

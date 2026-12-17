@@ -7,7 +7,6 @@ import {
   OnInit,
   signal,
 } from '@angular/core';
-import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { BabyCard } from './components/baby-card/baby-card';
 import { HistoryTab } from './components/history-tab/history-tab';
@@ -46,7 +45,7 @@ const INITIAL_VOLUME_ML = 60;
 
 @Component({
   selector: 'app-root',
-  imports: [MatButtonModule, MatIconModule, BabyCard, QuickLogSheet, HistoryTab, SettingsTab],
+  imports: [MatIconModule, BabyCard, QuickLogSheet, HistoryTab, SettingsTab],
   templateUrl: './app.html',
   styleUrl: './app.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

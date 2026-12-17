@@ -38,7 +38,7 @@
           Общая таблица для обоих родителей с синхронизацией в реальном времени
         </p>
 
-        <button mat-flat-button class="google-btn" (click)="sheets.login()">
+        <button type="button" class="btn primary pill block" (click)="sheets.login()">
           Войти через Google
         </button>
       </div>
@@ -166,15 +166,10 @@
         </p>
 
         <div class="confirm-actions">
-          <button mat-stroked-button class="confirm-btn" (click)="cancelRemoveRecord()">
+          <button type="button" class="btn outline pill" (click)="cancelRemoveRecord()">
             Отмена
           </button>
-          <button
-            mat-flat-button
-            color="warn"
-            class="confirm-btn delete-btn"
-            (click)="confirmRemoveRecord()"
-          >
+          <button type="button" class="btn danger pill" (click)="confirmRemoveRecord()">
             Удалить
           </button>
         </div>

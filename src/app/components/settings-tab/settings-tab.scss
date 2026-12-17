@@ -46,7 +46,6 @@
 .grip,
 .swatch,
 .icon-btn,
-.btn,
 .member,
 .linkish,
 .chip,
@@ -141,43 +140,6 @@ svg.i {
   stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-
-.btn {
-  height: 46px;
-  border-radius: 14px;
-  padding: 0 18px;
-  font-weight: 600;
-  font-size: 15px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-
-  &.primary {
-    background: var(--text);
-    color: var(--bg);
-  }
-
-  &.ghost {
-    background: var(--surface-2);
-    color: var(--text);
-  }
-
-  &.outline {
-    background: transparent;
-    color: var(--text);
-    border: 1px solid var(--muted);
-    border-radius: 999px;
-  }
-
-  &.pill {
-    border-radius: 999px;
-  }
-
-  &.block {
-    width: 100%;
-  }
 }
 
 .share-actions {
