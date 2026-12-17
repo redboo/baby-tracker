@@ -1,59 +1,59 @@
-# BabyTracker
+# 🍼 Малыши — трекер кормлений для всей семьи
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.3.1.
+Простой и быстрый трекер кормлений (PWA), созданный для родителей, бабушек и нянь. Работает прямо из браузера как полноценное приложение, синхронизируется в реальном времени и бережёт глаза во время ночных кормлений.
 
-## Development server
+🔗 **Открыть приложение:** [redboo.github.io/baby-tracker](https://github.io)
 
-To start a local development server, run:
+---
 
-```bash
-ng serve
-```
+## ✨ Какую боль решает
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+- **Запись в 1 нажатие ночью** — на карточке каждого малыша сразу видна кнопка с его привычной порцией, например: `+ 135 мл`. Если нажали случайно — есть 5 секунд на отмену в один клик.
+- **Синхронизация всей семьи** — мама, папа и бабушка видят, кто, когда и сколько покормил малыша, без лишних сообщений в мессенджерах.
+- **От 1 до 5 малышей** — подходит как для одного ребёнка, так и для двойни или тройни. У каждого малыша свой цвет и персональные подсказки объёма из его истории.
+- **3 темы оформления** — светлая, тёмная и специальный **ночной режим** с тёплым красным светом, который не слепит в темноте и не сбивает сон.
+- **История за 24 часа** — общий объём за сутки по каждому малышу и быстрое редактирование записей.
 
-## Code scaffolding
+---
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+## 📱 Как установить на телефон
 
-```bash
-ng generate component component-name
-```
+### iPhone (Safari)
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+1. Откройте [redboo.github.io/baby-tracker](https://github.io) в браузере **Safari**.
+2. Нажмите кнопку **«Поделиться»** (квадрат со стрелкой вверх внизу экрана).
+3. Выберите **«На экран „Домой“»** → **«Добавить»**.
 
-```bash
-ng generate --help
-```
+### Android (Chrome)
 
-## Building
+1. Откройте [redboo.github.io/baby-tracker](https://github.io) в **Chrome**.
+2. Нажмите на меню **⋮** в правом верхнем углу.
+3. Выберите **«Добавить на гл. экран»** или **«Установить приложение»**.
 
-To build the project run:
+---
 
-```bash
-ng build
-```
+## 🛠 Технологии и запуск локально
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
+- **Frontend:** Angular 22 (Standalone Components, Signals, OnPush), Angular Material 3, SCSS
+- **Backend & Realtime:** Supabase (PostgreSQL, Google OAuth, Row Level Security)
+- **Hosting & CI:** GitHub Pages + GitHub Actions Auto-Releases
 
 ```bash
-ng test
+npm install
+npm start
 ```
 
-## Running end-to-end tests
+---
 
-For end-to-end (e2e) testing, run:
+## 🤝 Участие и обратная связь
 
-```bash
-ng e2e
-```
+Проект развивается открыто: любая идея от родителей или улучшение от разработчиков приветствуются.
 
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
+- Нашли ошибку или есть предложение? Создайте [Issue](https://github.com/redboo/baby-tracker/issues/new) или напишите автору: [vk.ru/redboodha](https://vk.ru/redboodha)
+- Хотите улучшить код? Присылайте небольшой атомарный Pull Request, решающий конкретную проблему.
 
-## Additional Resources
+---
 
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+## 📄 Лицензия
+
+Распространяется под свободной лицензией **GNU General Public License v3.0 (GPL-3.0)** — подробнее в файле [LICENSE](./LICENSE). Код проекта всегда остаётся открытым для сообщества и родителей.
