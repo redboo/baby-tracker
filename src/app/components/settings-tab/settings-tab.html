@@ -135,6 +135,10 @@
           QR-код
         </button>
       </div>
+
+      <button type="button" class="btn outline block" (click)="openInstallSheet()">
+        Как установить на экран телефона
+      </button>
     </section>
 
     <div class="footer-links">
@@ -245,6 +249,97 @@
 
     <button type="button" class="btn primary pill block" (click)="copyAppLink()">
       Скопировать ссылку
+    </button>
+  }
+</section>
+
+<!-- Шторка инструкции по установке -->
+<div class="backdrop" [class.open]="installSheetOpen()" (click)="closeInstallSheet()"></div>
+<section class="sheet" [class.open]="installSheetOpen()" role="dialog" aria-modal="true">
+  @if (installSheetOpen()) {
+    <div class="grabber"></div>
+    <div class="sheet-head">
+      <h2>Установка на экран</h2>
+      <button
+        type="button"
+        class="icon-btn"
+        style="background: var(--surface-2)"
+        (click)="closeInstallSheet()"
+        aria-label="Закрыть"
+      >
+        <svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
+    </div>
+
+    <p class="hint" style="margin: -8px 0 0">
+      Приложение работает без App Store и Google Play — добавляется на рабочий стол как обычная
+      иконка.
+    </p>
+
+    <div class="os-tabs" role="tablist">
+      <button
+        type="button"
+        class="os-tab"
+        role="tab"
+        [attr.aria-selected]="installOs() === 'ios'"
+        (click)="installOs.set('ios')"
+      >
+        iPhone (Safari)
+      </button>
+      <button
+        type="button"
+        class="os-tab"
+        role="tab"
+        [attr.aria-selected]="installOs() === 'android'"
+        (click)="installOs.set('android')"
+      >
+        Android (Chrome)
+      </button>
+    </div>
+
+    @if (installOs() === 'ios') {
+      <ol class="install-steps">
+        <li>
+          <span class="step-num">1</span>
+          <span>Откройте сайт приложения в браузере <strong>Safari</strong></span>
+        </li>
+        <li>
+          <span class="step-num">2</span>
+          <span
+            >Нажмите кнопку <strong>«Поделиться»</strong> (квадрат со стрелкой вверх внизу
+            экрана)</span
+          >
+        </li>
+        <li>
+          <span class="step-num">3</span>
+          <span
+            >Пролистайте вниз и выберите <strong>«На экран „Домой“»</strong> →
+            <strong>«Добавить»</strong></span
+          >
+        </li>
+      </ol>
+    } @else {
+      <ol class="install-steps">
+        <li>
+          <span class="step-num">1</span>
+          <span>Откройте сайт приложения в браузере <strong>Chrome</strong></span>
+        </li>
+        <li>
+          <span class="step-num">2</span>
+          <span>Нажмите на меню <strong>⋮</strong> в правом верхнем углу экрана</span>
+        </li>
+        <li>
+          <span class="step-num">3</span>
+          <span
+            >Выберите <strong>«Добавить на гл. экран»</strong> или
+            <strong>«Установить приложение»</strong></span
+          >
+        </li>
+      </ol>
+    }
+
+    <button type="button" class="btn primary pill block" (click)="closeInstallSheet()">
+      Понятно
     </button>
   }
 </section>

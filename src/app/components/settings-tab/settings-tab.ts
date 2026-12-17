@@ -51,6 +51,10 @@ export class SettingsTab implements OnInit {
 
   readonly sheetOpen = signal<boolean>(false);
   readonly qrSheetOpen = signal<boolean>(false);
+  readonly installSheetOpen = signal<boolean>(false);
+  readonly installOs = signal<'ios' | 'android'>(
+    /android/i.test(navigator.userAgent) ? 'android' : 'ios',
+  );
   readonly qrSvg = signal<SafeHtml>('');
   readonly isNewMember = signal<boolean>(false);
   readonly isOwnerMember = signal<boolean>(false);
@@ -130,6 +134,14 @@ export class SettingsTab implements OnInit {
 
   closeQrSheet(): void {
     this.qrSheetOpen.set(false);
+  }
+
+  openInstallSheet(): void {
+    this.installSheetOpen.set(true);
+  }
+
+  closeInstallSheet(): void {
+    this.installSheetOpen.set(false);
   }
 
   openEditMember(member: FamilyMember): void {
