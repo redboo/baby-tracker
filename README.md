@@ -1,5 +1,10 @@
 # 🍼 Малыши — трекер кормлений для всей семьи
 
+[![Release](https://img.shields.io/github/v/release/redboo/baby-tracker?label=version&color=22c55e)](https://github.com/redboo/baby-tracker/releases)
+[![Live Demo](https://img.shields.io/badge/demo-online-22c55e)](https://redboo.github.io/baby-tracker/)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](./LICENSE)
+[![Angular](https://img.shields.io/badge/Angular-22-dd0031?logo=angular&logoColor=white)](https://angular.dev)
+
 Простой и быстрый трекер кормлений (PWA), созданный для родителей, бабушек и нянь. Работает прямо из браузера как полноценное приложение, синхронизируется в реальном времени и бережёт глаза во время ночных кормлений.
 
 🔗 **Открыть приложение:** [redboo.github.io/baby-tracker](https://redboo.github.io/baby-tracker)
