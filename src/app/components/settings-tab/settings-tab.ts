@@ -5,14 +5,13 @@ import {
   computed,
   inject,
   input,
-  OnInit,
   output,
   signal,
 } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
-import QRCode from 'qrcode';
 import pkg from '../../../../package.json';
+import { APP_QR_SVG } from '../../constants/app-qr.const';
 import {
   BABY_PALETTE,
   DEFAULT_FEEDING_INTERVAL_HOURS,
@@ -50,7 +49,7 @@ const MAX_WEIGHT_GRAMS = 30000;
   styleUrl: './settings-tab.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class SettingsTab implements OnInit {
+export class SettingsTab {
   private readonly sanitizer = inject(DomSanitizer);
 
   readonly draftBabies = input.required<DraftBaby[]>();
@@ -89,7 +88,7 @@ export class SettingsTab implements OnInit {
   readonly installOs = signal<'ios' | 'android'>(
     /android/i.test(navigator.userAgent) ? 'android' : 'ios',
   );
-  readonly qrSvg = signal<SafeHtml>('');
+  readonly qrSvg = signal<SafeHtml>(this.sanitizer.bypassSecurityTrustHtml(APP_QR_SVG));
 
   readonly saveBabiesList = output<DraftBaby[]>();
   readonly requestDeleteBaby = output<{ baby: DraftBaby; index: number; onDeleted: () => void }>();
@@ -98,19 +97,6 @@ export class SettingsTab implements OnInit {
   readonly requestDeleteMember = output<{ email: string; role: string; onDeleted: () => void }>();
   readonly logout = output<void>();
   readonly notify = output<string>();
-
-  async ngOnInit(): Promise<void> {
-    try {
-      const svgString = await QRCode.toString(this.appUrl, {
-        type: 'svg',
-        margin: 1,
-        color: { dark: '#0f172a', light: '#ffffff' },
-      });
-      this.qrSvg.set(this.sanitizer.bypassSecurityTrustHtml(svgString));
-    } catch {
-      // Игнорируем ошибку генерации QR
-    }
-  }
 
   inputVal(event: Event): string {
     return (event.target as HTMLInputElement).value;
