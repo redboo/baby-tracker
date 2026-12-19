@@ -46,7 +46,7 @@ export class HistoryTab {
   readonly now = input<number>(Date.now());
 
   readonly editingRecordId = signal<string | null>(null);
-  readonly editVolumeDraft = signal<number>(DEFAULT_INITIAL_VOLUME_ML);
+  readonly editVolumeDraft = signal<string>(String(DEFAULT_INITIAL_VOLUME_ML));
   readonly volumeInputRef = viewChild<ElementRef<HTMLInputElement>>('volumeInput');
 
   readonly filterChange = output<string>();
@@ -56,10 +56,16 @@ export class HistoryTab {
   constructor() {
     effect(() => {
       const el = this.volumeInputRef()?.nativeElement;
-      if (el) {
+      if (!el) return;
+
+      requestAnimationFrame(() => {
         el.focus();
-        el.select();
-      }
+        try {
+          el.select();
+        } catch {
+          // Safari на iOS не поддерживает select() у type="number"
+        }
+      });
     });
   }
 
@@ -98,17 +104,21 @@ export class HistoryTab {
 
   startEdit(rec: FeedingRecord): void {
     this.editingRecordId.set(rec.id);
-    this.editVolumeDraft.set(rec.volumeMl);
+    this.editVolumeDraft.set(String(rec.volumeMl));
+  }
+
+  onDraftInput(event: Event): void {
+    this.editVolumeDraft.set((event.target as HTMLInputElement).value);
   }
 
   saveEdit(rec: FeedingRecord): void {
     if (this.editingRecordId() !== rec.id) return;
-    const val = Math.max(
-      MIN_VOLUME_ML,
-      Math.min(MAX_VOLUME_ML, Number(this.editVolumeDraft()) || 0),
-    );
+    const parsed = Number(this.editVolumeDraft());
     this.editingRecordId.set(null);
-    if (val > 0 && val !== rec.volumeMl) {
+
+    if (!parsed || Number.isNaN(parsed)) return;
+    const val = Math.max(MIN_VOLUME_ML, Math.min(MAX_VOLUME_ML, parsed));
+    if (val !== rec.volumeMl) {
       this.updateVolume.emit({ record: rec, volumeMl: val });
     }
   }

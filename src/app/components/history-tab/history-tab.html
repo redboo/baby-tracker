@@ -1,32 +1,34 @@
-<section class="history-wrap">
-  <!-- Фильтр по малышам с цветными точками -->
-  <div class="filter-pills">
-    <button
-      type="button"
-      class="filter-pill"
-      [class.active]="filterBabyId() === 'all'"
-      (click)="filterChange.emit('all')"
-    >
-      Все
-    </button>
-    @for (baby of babies(); track baby.id) {
+<div class="history-wrap">
+  <!-- Фильтр по малышам -->
+  @if (babies().length > 1) {
+    <div class="filter-pills" role="tablist">
       <button
         type="button"
         class="filter-pill"
-        [class.active]="filterBabyId() === baby.id"
-        (click)="filterChange.emit(baby.id)"
+        [class.active]="filterBabyId() === 'all'"
+        (click)="filterChange.emit('all')"
       >
-        <span class="dot" [style.background]="baby.accentColor"></span>
-        {{ baby.name }}
+        Все
       </button>
-    }
-  </div>
+      @for (b of babies(); track b.id) {
+        <button
+          type="button"
+          class="filter-pill"
+          [class.active]="filterBabyId() === b.id"
+          (click)="filterChange.emit(b.id)"
+        >
+          <span class="dot" [style.background]="b.accentColor"></span>
+          {{ b.name }}
+        </button>
+      }
+    </div>
+  }
 
-  @if (records().length === 0) {
-    <div class="empty-card">За последние 24 часа записей нет</div>
+  @if (groupedHistory().length === 0) {
+    <div class="empty-card">За последние 24 часа записей пока нет</div>
   } @else {
     @for (group of groupedHistory(); track group.label) {
-      <div class="day-section">
+      <section class="day-section">
         <h3 class="day-title">{{ group.label }}</h3>
 
         <div class="day-card">
@@ -35,8 +37,8 @@
               <span class="accent-bar" [style.background]="item.accentColor"></span>
 
               <div class="row-info">
-                <div class="baby-name">{{ item.record.babyName }}</div>
-                <div class="row-meta num">
+                <span class="baby-name">{{ item.record.babyName }}</span>
+                <span class="row-meta num">
                   <span>{{ item.record.timeDisplay }}</span>
                   <span>·</span>
                   <span>{{ item.agoText }}</span>
@@ -44,7 +46,7 @@
                     <span>·</span>
                     <span class="role-tag">{{ item.roleLabel }}</span>
                   }
-                </div>
+                </span>
               </div>
 
               <div class="row-actions">
@@ -53,12 +55,16 @@
                     #volumeInput
                     type="number"
                     inputmode="numeric"
+                    min="5"
+                    max="500"
+                    step="5"
                     class="vol-edit-input num"
-                    [ngModel]="editVolumeDraft()"
-                    (ngModelChange)="editVolumeDraft.set($event)"
+                    [value]="editVolumeDraft()"
+                    (input)="onDraftInput($event)"
                     (blur)="saveEdit(item.record)"
-                    (keydown.enter)="volumeInput.blur()"
+                    (keydown.enter)="saveEdit(item.record)"
                     (keydown.escape)="cancelEdit($event)"
+                    aria-label="Новый объём в мл"
                   />
                 } @else {
                   <button
@@ -77,7 +83,7 @@
                   type="button"
                   class="delete-btn"
                   (click)="removeRecord.emit(item.record)"
-                  aria-label="Удалить"
+                  aria-label="Удалить запись"
                 >
                   <mat-icon>delete_outline</mat-icon>
                 </button>
@@ -85,7 +91,7 @@
             </div>
           }
         </div>
-      </div>
+      </section>
     }
   }
-</section>
+</div>
