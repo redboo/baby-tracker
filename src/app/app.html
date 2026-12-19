@@ -16,12 +16,12 @@
     <button
       type="button"
       class="icon-btn"
-      (click)="cycleTheme()"
-      [attr.aria-label]="'Тема: ' + themeMode()"
+      (click)="theme.cycle()"
+      [attr.aria-label]="'Тема: ' + theme.mode()"
     >
-      @if (themeMode() === 'night') {
+      @if (theme.mode() === 'night') {
         <mat-icon>bedtime</mat-icon>
-      } @else if (themeMode() === 'light') {
+      } @else if (theme.mode() === 'light') {
         <mat-icon>light_mode</mat-icon>
       } @else {
         <mat-icon>dark_mode</mat-icon>

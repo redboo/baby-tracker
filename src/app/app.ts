@@ -24,21 +24,14 @@ import {
 } from './models/feeding.model';
 import { FeedingPredictor } from './services/feeding-predictor';
 import { SupabaseStore } from './services/supabase';
+import { ThemeService } from './services/theme';
 import { ToastStore } from './services/toast';
 import { formatDuration, MS_PER_DAY, MS_PER_HOUR } from './utils/time.utils';
 
-export type ThemeMode = 'dark' | 'night' | 'light';
 export type AppTab = 'dashboard' | 'history' | 'settings';
 
-const THEME_KEY = 'baby_tracker_theme';
 const ROLE_KEY = 'baby_tracker_role';
 const TICK_MS = 30_000;
-
-const THEME_META: Record<ThemeMode, string> = {
-  dark: '#0B0D12',
-  night: '#000000',
-  light: '#F2F3F7',
-};
 
 const TAB_TITLES: Record<AppTab, string> = {
   dashboard: 'Малыши',
@@ -76,9 +69,10 @@ export class App implements OnInit, OnDestroy {
   };
 
   readonly now = signal(Date.now());
-  readonly themeMode = signal<ThemeMode>((localStorage.getItem(THEME_KEY) as ThemeMode) || 'dark');
   readonly myRole = signal(localStorage.getItem(ROLE_KEY) || 'Папа');
   readonly activeTab = signal<AppTab>('dashboard');
+
+  readonly theme = inject(ThemeService);
 
   readonly draftBabies = signal<DraftBaby[]>([]);
   readonly selectedBaby = signal<BabyConfig | null>(null);
@@ -184,7 +178,6 @@ export class App implements OnInit, OnDestroy {
   });
 
   ngOnInit(): void {
-    this.applyTheme(this.themeMode());
     this.timerId = setInterval(() => this.now.set(Date.now()), TICK_MS);
     document.addEventListener('visibilitychange', this.onVisibility);
   }
@@ -192,14 +185,6 @@ export class App implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     clearInterval(this.timerId);
     document.removeEventListener('visibilitychange', this.onVisibility);
-  }
-
-  cycleTheme(): void {
-    const order: ThemeMode[] = ['dark', 'night', 'light'];
-    const next = order[(order.indexOf(this.themeMode()) + 1) % order.length];
-    this.themeMode.set(next);
-    localStorage.setItem(THEME_KEY, next);
-    this.applyTheme(next);
   }
 
   openSettings(): void {
@@ -408,11 +393,6 @@ export class App implements OnInit, OnDestroy {
   private babyColorFor(babyId: string, babyName?: string): string {
     const found = this.sheets.babies().find((b) => b.id === babyId || b.name === babyName);
     return found?.accentColor || '#8E8E93';
-  }
-
-  private applyTheme(mode: ThemeMode): void {
-    document.documentElement.dataset['theme'] = mode;
-    document.getElementById('theme-color-meta')?.setAttribute('content', THEME_META[mode]);
   }
 
   private formatAuthorRole(createdByEmail?: string | null): string {
