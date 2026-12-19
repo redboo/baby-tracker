@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { BabyCard } from './components/baby-card/baby-card';
+import { ConfirmDialog, ConfirmDialogData } from './components/confirm-dialog/confirm-dialog';
 import { HistoryTab } from './components/history-tab/history-tab';
 import { QuickLogSheet } from './components/quick-log-sheet/quick-log-sheet';
 import { SettingsTab } from './components/settings-tab/settings-tab';
@@ -51,7 +52,7 @@ const TAB_TITLES: Record<AppTab, string> = {
 
 @Component({
   selector: 'app-root',
-  imports: [MatIconModule, BabyCard, QuickLogSheet, HistoryTab, SettingsTab],
+  imports: [MatIconModule, BabyCard, ConfirmDialog, QuickLogSheet, HistoryTab, SettingsTab],
   templateUrl: './app.html',
   styleUrl: './app.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -66,10 +67,7 @@ export class App implements OnInit, OnDestroy {
   private readonly onVisibility = (): void => {
     if (!document.hidden && this.sheets.isAuthenticated()) {
       this.now.set(Date.now());
-      this.sheets.loadFamilySettings();
-      this.sheets.loadRecords();
-      this.sheets.loadBabies();
-      this.sheets.loadMembers();
+      this.syncFamilyData();
     }
   };
 
@@ -80,7 +78,7 @@ export class App implements OnInit, OnDestroy {
 
   readonly draftBabies = signal<DraftBaby[]>([]);
   readonly selectedBaby = signal<BabyConfig | null>(null);
-  readonly recordToDelete = signal<FeedingRecord | null>(null);
+  readonly confirmDialog = signal<ConfirmDialogData | null>(null);
   readonly customFeedingDate = signal<Date | null>(null);
   readonly selectedVolume = signal(DEFAULT_INITIAL_VOLUME_ML);
   readonly selectedFeeder = signal('Вы');
@@ -248,13 +246,68 @@ export class App implements OnInit, OnDestroy {
     }
   }
 
-  async onRemoveMember(email: string): Promise<void> {
-    try {
-      await this.sheets.removeMember(email);
-      this.showToast('Участник убран из доступа');
-    } catch {
-      this.showToast('Не удалось убрать участника');
-    }
+  async runConfirmDialog(): Promise<void> {
+    const current = this.confirmDialog();
+    this.confirmDialog.set(null);
+    await current?.onConfirm();
+  }
+
+  askDeleteBaby(event: { baby: DraftBaby; index: number; onDeleted: () => void }): void {
+    this.confirmDialog.set({
+      title: 'Удалить малыша?',
+      message: `Карточка <strong>${event.baby.name}</strong> скроется с экрана, но история кормлений останется в базе.`,
+      confirmText: 'Удалить',
+      onConfirm: async () => {
+        const prevList = [...this.draftBabies()];
+        const nextList = prevList.filter((_, i) => i !== event.index);
+        event.onDeleted();
+        await this.onSaveBabiesList(nextList);
+        this.showToast(`Удалён: ${event.baby.name}`, async () => {
+          await this.onSaveBabiesList(prevList);
+          this.showToast(`Восстановлен: ${event.baby.name}`);
+        });
+      },
+    });
+  }
+
+  askRemoveMember(event: { email: string; role: string; onDeleted: () => void }): void {
+    this.confirmDialog.set({
+      title: 'Убрать из семьи?',
+      message: `<strong>${event.role}</strong> (${event.email}) потеряет доступ к общей базе кормлений.`,
+      confirmText: 'Убрать',
+      onConfirm: async () => {
+        try {
+          await this.sheets.removeMember(event.email);
+          event.onDeleted();
+          this.showToast('Участник убран из доступа');
+        } catch {
+          this.showToast('Не удалось убрать участника');
+        }
+      },
+    });
+  }
+
+  askRemoveRecord(record: FeedingRecord): void {
+    this.confirmDialog.set({
+      title: 'Удалить запись?',
+      message: `<strong>${record.babyName}</strong> — ${record.volumeMl} мл в ${record.timeDisplay}`,
+      confirmText: 'Удалить',
+      onConfirm: async () => {
+        await this.sheets.deleteRecord(record.id);
+        this.showToast(`Удалено: ${record.babyName} (${record.volumeMl} мл)`, async () => {
+          const baby = this.sheets
+            .babies()
+            .find((b) => b.id === record.babyId || b.name === record.babyName) || {
+            id: record.babyId,
+            name: record.babyName,
+            accentColor: DEFAULT_BABY_COLOR.accentColor,
+            bgTint: DEFAULT_BABY_COLOR.bgTint,
+          };
+          await this.sheets.addFeeding(baby, new Date(record.timestamp), record.volumeMl);
+          this.showToast(`Восстановлено: ${record.babyName}`);
+        });
+      },
+    });
   }
 
   openQuickLog(baby: BabyConfig): void {
@@ -323,34 +376,6 @@ export class App implements OnInit, OnDestroy {
     this.showToast(`${baby.name}: записано ${vol} мл`);
   }
 
-  askRemoveRecord(record: FeedingRecord): void {
-    this.recordToDelete.set(record);
-  }
-
-  cancelRemoveRecord(): void {
-    this.recordToDelete.set(null);
-  }
-
-  async confirmRemoveRecord(): Promise<void> {
-    const record = this.recordToDelete();
-    if (!record) return;
-
-    this.recordToDelete.set(null);
-    await this.sheets.deleteRecord(record.id);
-    this.showToast(`Удалено: ${record.babyName} (${record.volumeMl} мл)`, async () => {
-      const baby = this.sheets
-        .babies()
-        .find((b) => b.id === record.babyId || b.name === record.babyName) || {
-        id: record.babyId,
-        name: record.babyName,
-        accentColor: DEFAULT_BABY_COLOR.accentColor,
-        bgTint: DEFAULT_BABY_COLOR.bgTint,
-      };
-      await this.sheets.addFeeding(baby, new Date(record.timestamp), record.volumeMl);
-      this.showToast(`Восстановлено: ${record.babyName}`);
-    });
-  }
-
   async updateRecordVolume(record: FeedingRecord, volumeMl: number): Promise<void> {
     const prev = record.volumeMl;
     await this.sheets.updateRecordVolume(record.id, volumeMl);
@@ -380,6 +405,13 @@ export class App implements OnInit, OnDestroy {
   private applyTheme(mode: ThemeMode): void {
     document.documentElement.dataset['theme'] = mode;
     document.getElementById('theme-color-meta')?.setAttribute('content', THEME_META[mode]);
+  }
+
+  private syncFamilyData(): void {
+    this.sheets.loadFamilySettings();
+    this.sheets.loadRecords();
+    this.sheets.loadBabies();
+    this.sheets.loadMembers();
   }
 
   private formatAuthorRole(createdByEmail?: string | null): string {

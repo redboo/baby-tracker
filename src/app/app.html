@@ -56,9 +56,10 @@
           [isLoading]="sheets.isLoading()"
           [needsOnboarding]="sheets.needsOnboarding()"
           (saveBabiesList)="onSaveBabiesList($event)"
+          (requestDeleteBaby)="askDeleteBaby($event)"
           (intervalChange)="onIntervalChange($event)"
           (saveMember)="onSaveMember($event)"
-          (removeMember)="onRemoveMember($event)"
+          (requestDeleteMember)="askRemoveMember($event)"
           (logout)="sheets.logout()"
           (notify)="showToast($event)"
         />
@@ -153,25 +154,13 @@
     />
   }
 
-  <!-- Диалог подтверждения удаления -->
-  @if (recordToDelete(); as rec) {
-    <div class="sheet-backdrop" (click)="cancelRemoveRecord()">
-      <div class="confirm-dialog" (click)="$event.stopPropagation()">
-        <h3>Удалить запись?</h3>
-        <p class="subtitle">
-          <strong>{{ rec.babyName }}</strong> — {{ rec.volumeMl }} мл в {{ rec.timeDisplay }}
-        </p>
-
-        <div class="confirm-actions">
-          <button type="button" class="btn outline pill" (click)="cancelRemoveRecord()">
-            Отмена
-          </button>
-          <button type="button" class="btn danger pill" (click)="confirmRemoveRecord()">
-            Удалить
-          </button>
-        </div>
-      </div>
-    </div>
+  <!-- Единый диалог подтверждения -->
+  @if (confirmDialog(); as dialog) {
+    <app-confirm-dialog
+      [data]="dialog"
+      (confirm)="runConfirmDialog()"
+      (cancel)="confirmDialog.set(null)"
+    />
   }
 
   <!-- Всплывающее оповещение (Toast) -->

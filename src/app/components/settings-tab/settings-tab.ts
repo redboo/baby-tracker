@@ -73,7 +73,6 @@ export class SettingsTab implements OnInit {
   readonly qrSheetOpen = computed(() => this.activeSheet() === 'qr');
   readonly installSheetOpen = computed(() => this.activeSheet() === 'install');
 
-  // Состояние шторки профиля малыша
   readonly editingBabyIndex = signal<number | null>(null);
   readonly babyName = signal<string>('');
   readonly babyColor = signal<string>(BABY_PALETTE[0].accentColor);
@@ -81,7 +80,6 @@ export class SettingsTab implements OnInit {
   readonly babyBirthDate = signal<string>('');
   readonly babyWeightGrams = signal<string>('');
 
-  // Состояние шторки участника
   readonly isNewMember = signal<boolean>(false);
   readonly isOwnerMember = signal<boolean>(false);
   readonly sheetEmail = signal<string>('');
@@ -94,9 +92,10 @@ export class SettingsTab implements OnInit {
   readonly qrSvg = signal<SafeHtml>('');
 
   readonly saveBabiesList = output<DraftBaby[]>();
+  readonly requestDeleteBaby = output<{ baby: DraftBaby; index: number; onDeleted: () => void }>();
   readonly intervalChange = output<number>();
   readonly saveMember = output<{ email: string; role: string; isNew: boolean }>();
-  readonly removeMember = output<string>();
+  readonly requestDeleteMember = output<{ email: string; role: string; onDeleted: () => void }>();
   readonly logout = output<void>();
   readonly notify = output<string>();
 
@@ -256,10 +255,14 @@ export class SettingsTab implements OnInit {
   deleteEditingBaby(): void {
     const idx = this.editingBabyIndex();
     const list = this.draftBabies();
-    if (idx === null || list.length <= 1) return;
+    const baby = idx !== null ? list[idx] : null;
+    if (idx === null || !baby || list.length <= 1) return;
 
-    this.saveBabiesList.emit(list.filter((_, i) => i !== idx));
-    this.closeSheet();
+    this.requestDeleteBaby.emit({
+      baby,
+      index: idx,
+      onDeleted: () => this.closeSheet(),
+    });
   }
 
   async shareApp(): Promise<void> {
@@ -341,8 +344,13 @@ export class SettingsTab implements OnInit {
   deleteMember(): void {
     const email = this.sheetEmail().trim().toLowerCase();
     if (!email || this.isOwnerMember()) return;
-    this.removeMember.emit(email);
-    this.closeSheet();
+
+    const role = (this.customRole().trim() || this.sheetRole() || email).trim();
+    this.requestDeleteMember.emit({
+      email,
+      role,
+      onDeleted: () => this.closeSheet(),
+    });
   }
 
   initialOf(text: string): string {

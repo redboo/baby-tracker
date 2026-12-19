@@ -104,15 +104,17 @@
   }
 }
 
-.content-area {
+.content-area,
+.cards {
   display: flex;
   flex-direction: column;
+}
+
+.content-area {
   gap: 20px;
 }
 
 .cards {
-  display: flex;
-  flex-direction: column;
   gap: 12px;
 }
 
@@ -167,30 +169,6 @@ nav.tabs {
   }
 }
 
-.confirm-dialog {
-  width: calc(100% - 32px);
-  max-width: 400px;
-  margin: auto;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 24px;
-  padding: 24px;
-  text-align: center;
-
-  h3 {
-    margin: 0 0 8px;
-    font-size: 20px;
-    font-weight: 700;
-  }
-}
-
-.confirm-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin-top: 20px;
-}
-
 .toast-banner {
   position: fixed;
   left: 50%;
@@ -234,16 +212,20 @@ nav.tabs {
   flex-shrink: 0;
 }
 
-.toast-undo {
+.toast-undo,
+.toast-ok {
   border: 0;
-  background: transparent;
-  color: #16a34a;
   font: inherit;
-  font-size: 15px;
   font-weight: 700;
   padding: 6px 10px;
   border-radius: 10px;
   cursor: pointer;
+}
+
+.toast-undo {
+  background: transparent;
+  color: #16a34a;
+  font-size: 15px;
 
   &:hover {
     background: rgba(22, 163, 74, 0.1);
@@ -251,15 +233,9 @@ nav.tabs {
 }
 
 .toast-ok {
-  border: 0;
   background: rgba(15, 23, 42, 0.08);
   color: #0f172a;
-  font: inherit;
   font-size: 13px;
-  font-weight: 700;
-  padding: 6px 10px;
-  border-radius: 10px;
-  cursor: pointer;
 
   &:hover {
     background: rgba(15, 23, 42, 0.14);

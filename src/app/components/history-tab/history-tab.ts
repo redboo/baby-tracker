@@ -11,7 +11,8 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
-import { BabyConfig, FeedingRecord } from '../../models/feeding.model';
+import { BabyConfig, DEFAULT_INITIAL_VOLUME_ML, FeedingRecord } from '../../models/feeding.model';
+import { MS_PER_DAY, MS_PER_MINUTE } from '../../utils/time.utils';
 
 export interface HistoryDisplayRecord {
   record: FeedingRecord;
@@ -24,6 +25,10 @@ export interface HistoryGroup {
   label: string;
   items: HistoryDisplayRecord[];
 }
+
+const ARCHIVED_BABY_COLOR = 'var(--muted)';
+const MIN_VOLUME_ML = 5;
+const MAX_VOLUME_ML = 500;
 
 @Component({
   selector: 'app-history-tab',
@@ -41,7 +46,7 @@ export class HistoryTab {
   readonly now = input<number>(Date.now());
 
   readonly editingRecordId = signal<string | null>(null);
-  readonly editVolumeDraft = signal<number>(120);
+  readonly editVolumeDraft = signal<number>(DEFAULT_INITIAL_VOLUME_ML);
   readonly volumeInputRef = viewChild<ElementRef<HTMLInputElement>>('volumeInput');
 
   readonly filterChange = output<string>();
@@ -61,7 +66,7 @@ export class HistoryTab {
   readonly groupedHistory = computed<HistoryGroup[]>(() => {
     const currentNow = this.now();
     const todayStr = new Date(currentNow).toLocaleDateString('ru-RU');
-    const yesterdayStr = new Date(currentNow - 24 * 60 * 60 * 1000).toLocaleDateString('ru-RU');
+    const yesterdayStr = new Date(currentNow - MS_PER_DAY).toLocaleDateString('ru-RU');
 
     const babyMap = new Map<string, BabyConfig>();
     for (const b of this.babies()) {
@@ -78,10 +83,9 @@ export class HistoryTab {
         dateStr === todayStr ? 'Сегодня' : dateStr === yesterdayStr ? 'Вчера' : r.dateDisplay;
 
       const baby = babyMap.get(r.babyId) || babyMap.get(r.babyName);
-      const accentColor = baby?.accentColor || '#5b9bff';
+      const accentColor = baby?.accentColor || ARCHIVED_BABY_COLOR;
 
-      const diffMs = Math.max(0, currentNow - recDate.getTime());
-      const agoText = this.formatAgo(diffMs);
+      const agoText = this.formatAgo(Math.max(0, currentNow - recDate.getTime()));
       const roleLabel = this.resolveRole(r.createdByEmail);
 
       const list = groupsMap.get(label) || [];
@@ -99,7 +103,10 @@ export class HistoryTab {
 
   saveEdit(rec: FeedingRecord): void {
     if (this.editingRecordId() !== rec.id) return;
-    const val = Math.max(5, Math.min(500, Number(this.editVolumeDraft()) || 0));
+    const val = Math.max(
+      MIN_VOLUME_ML,
+      Math.min(MAX_VOLUME_ML, Number(this.editVolumeDraft()) || 0),
+    );
     this.editingRecordId.set(null);
     if (val > 0 && val !== rec.volumeMl) {
       this.updateVolume.emit({ record: rec, volumeMl: val });
@@ -112,11 +119,10 @@ export class HistoryTab {
   }
 
   private formatAgo(diffMs: number): string {
-    const totalMinutes = Math.floor(diffMs / 60_000);
+    const totalMinutes = Math.floor(diffMs / MS_PER_MINUTE);
     const hours = Math.floor(totalMinutes / 60);
     const minutes = totalMinutes % 60;
-    if (hours === 0) return `${minutes}м назад`;
-    return `${hours}ч ${minutes}м назад`;
+    return hours === 0 ? `${minutes}м назад` : `${hours}ч ${minutes}м назад`;
   }
 
   private resolveRole(email?: string | null): string {
