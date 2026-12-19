@@ -326,51 +326,6 @@ svg.i {
   }
 }
 
-.backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.5);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.25s;
-  z-index: 20;
-  &.open {
-    opacity: 1;
-    pointer-events: auto;
-  }
-}
-:host-context([data-theme='night']) .backdrop {
-  background: rgba(0, 0, 0, 0.75);
-}
-
-.sheet {
-  --c: var(--text);
-  position: fixed;
-  left: 50%;
-  bottom: 0;
-  width: min(430px, 100%);
-  transform: translate(-50%, 105%);
-  transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.2, 1);
-  background: var(--surface);
-  color: var(--text);
-  border-radius: 28px 28px 0 0;
-  padding: 10px 20px calc(24px + env(safe-area-inset-bottom));
-  z-index: 21;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  &.open {
-    transform: translate(-50%, 0);
-  }
-}
-
-.grabber {
-  width: 40px;
-  height: 5px;
-  border-radius: 3px;
-  background: var(--surface-2);
-  margin: 0 auto;
-}
 .sheet-head {
   display: flex;
   justify-content: space-between;
@@ -380,6 +335,12 @@ svg.i {
     font-size: 20px;
     font-weight: 700;
   }
+}
+.sheet-inner {
+  --c: var(--text);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
 .baby-hero-avatar {

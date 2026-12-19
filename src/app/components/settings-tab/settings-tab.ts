@@ -19,6 +19,7 @@ import {
   FamilyMember,
 } from '../../models/feeding.model';
 import { MS_PER_DAY } from '../../utils/time.utils';
+import { BottomSheet } from '../bottom-sheet/bottom-sheet';
 
 export const FAMILY_ROLES = [
   'Мама',
@@ -44,7 +45,7 @@ const MAX_WEIGHT_GRAMS = 30000;
 
 @Component({
   selector: 'app-settings-tab',
-  imports: [MatIconModule, DragDropModule],
+  imports: [MatIconModule, DragDropModule, BottomSheet],
   templateUrl: './settings-tab.html',
   styleUrl: './settings-tab.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -106,53 +106,53 @@
         }
       }
     </main>
-
-    <!-- Плавающая нижняя навигация (скрыта на первичном онбординге) -->
-    @if (!sheets.needsOnboarding()) {
-      <nav class="tabs" aria-label="Разделы">
-        <button
-          type="button"
-          class="tab"
-          [attr.aria-current]="activeTab() === 'dashboard' ? 'page' : null"
-          (click)="activeTab.set('dashboard')"
-        >
-          <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z" />
-          </svg>
-          Сегодня
-        </button>
-
-        <button
-          type="button"
-          class="tab"
-          [attr.aria-current]="activeTab() === 'history' ? 'page' : null"
-          (click)="activeTab.set('history')"
-        >
-          <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="12" r="8" />
-            <path d="M12 8v4l3 2" />
-          </svg>
-          История
-        </button>
-
-        <button
-          type="button"
-          class="tab"
-          [attr.aria-current]="activeTab() === 'settings' ? 'page' : null"
-          (click)="openSettings()"
-        >
-          <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="12" r="3" />
-            <path
-              d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"
-            />
-          </svg>
-          Настройки
-        </button>
-      </nav>
-    }
   }
 </div>
+
+<!-- Плавающая нижняя навигация (снаружи .app-shell, чтобы не прыгала при transform) -->
+@if (sheets.isAuthReady() && sheets.isAuthenticated() && !sheets.needsOnboarding()) {
+  <nav class="tabs" aria-label="Разделы">
+    <button
+      type="button"
+      class="tab"
+      [attr.aria-current]="activeTab() === 'dashboard' ? 'page' : null"
+      (click)="activeTab.set('dashboard')"
+    >
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z" />
+      </svg>
+      Сегодня
+    </button>
+
+    <button
+      type="button"
+      class="tab"
+      [attr.aria-current]="activeTab() === 'history' ? 'page' : null"
+      (click)="activeTab.set('history')"
+    >
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="8" />
+        <path d="M12 8v4l3 2" />
+      </svg>
+      История
+    </button>
+
+    <button
+      type="button"
+      class="tab"
+      [attr.aria-current]="activeTab() === 'settings' ? 'page' : null"
+      (click)="openSettings()"
+    >
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="3" />
+        <path
+          d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"
+        />
+      </svg>
+      Настройки
+    </button>
+  </nav>
+}
 
 <!-- Шторка быстрого ввода -->
 @defer (when !!quickLogTarget()) {

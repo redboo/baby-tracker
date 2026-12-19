@@ -70,7 +70,7 @@
   width: 38px;
   height: 4px;
   border-radius: 999px;
-  background: var(--line);
+  background: color-mix(in srgb, var(--text) 40%, transparent);
   transition: background 0.2s;
 
   .has-accent & {
@@ -79,7 +79,7 @@
 }
 
 :host-context([data-theme='night']) .has-accent .sheet-grabber {
-  background: var(--line);
+  background: color-mix(in srgb, var(--text) 40%, transparent);
 }
 
 .sheet-body {

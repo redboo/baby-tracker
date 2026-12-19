@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  inject,
+  input,
+  OnDestroy,
+  OnInit,
+  output,
+  signal,
+} from '@angular/core';
 
 const SWIPE_CLOSE_PX = 85;
 const QUICK_FLICK_PX = 36;
@@ -13,7 +23,9 @@ const QUICK_FLICK_VELOCITY = 0.45;
   },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class BottomSheet {
+export class BottomSheet implements OnInit, OnDestroy {
+  private readonly hostEl = inject(ElementRef<HTMLElement>).nativeElement;
+
   readonly accentColor = input<string | null>(null);
   readonly ariaLabel = input<string>('Панель');
 
@@ -26,7 +38,14 @@ export class BottomSheet {
   readonly dragY = signal(0);
   readonly isDragging = signal(false);
 
-  // Нативный жест для смартфонов (iOS / Android) с блокировкой rubber-band скролла
+  ngOnInit(): void {
+    document.body.appendChild(this.hostEl);
+  }
+
+  ngOnDestroy(): void {
+    this.hostEl.remove();
+  }
+
   onTouchStart(event: TouchEvent): void {
     if (event.touches.length !== 1) return;
     if (!this.canStartDrag(event.target as HTMLElement, event.currentTarget as HTMLElement)) return;
@@ -54,7 +73,6 @@ export class BottomSheet {
     this.finishDrag();
   }
 
-  // Перетаскивание мышью на компьютере
   onMouseDown(event: MouseEvent): void {
     if (event.button !== 0) return;
     if (!this.canStartDrag(event.target as HTMLElement, event.currentTarget as HTMLElement)) return;

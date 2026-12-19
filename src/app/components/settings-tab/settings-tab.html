@@ -183,274 +183,284 @@
   role="dialog"
   aria-modal="true"
 >
+  <!-- Шторка профиля малыша -->
   @if (babySheetOpen()) {
-    <div class="grabber"></div>
-    <div class="sheet-head">
-      <h2>{{ editingBabyIndex() !== null ? 'Профиль малыша' : 'Новый малыш' }}</h2>
-      <button
-        type="button"
-        class="icon-btn"
-        style="background: var(--surface-2)"
-        (click)="closeSheet()"
-        aria-label="Закрыть"
-      >
-        <svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
-      </button>
-    </div>
-
-    <div class="baby-hero-avatar">
-      <div class="hero-circle">{{ initialOf(babyName() || 'М') }}</div>
-      <div class="palette-row">
-        @for (p of palette; track p.accentColor) {
-          <button
-            type="button"
-            class="palette-dot"
-            [style.--dot-c]="p.accentColor"
-            [class.active]="babyColor() === p.accentColor"
-            (click)="selectBabyPalette(p.accentColor, p.bgTint)"
-            aria-label="Выбрать цвет"
-          ></button>
-        }
-      </div>
-    </div>
-
-    <div class="field">
-      <label class="field-label" for="bName">ИМЯ</label>
-      <input
-        class="input"
-        id="bName"
-        type="text"
-        maxlength="20"
-        placeholder="Например, Мия"
-        [value]="babyName()"
-        (input)="babyName.set(inputVal($event))"
-      />
-    </div>
-
-    <div class="field">
-      <label class="field-label" for="bBirth">ДАТА РОЖДЕНИЯ (НЕОБЯЗАТЕЛЬНО)</label>
-      <input
-        class="input date-input"
-        id="bBirth"
-        type="date"
-        [value]="babyBirthDate()"
-        (input)="babyBirthDate.set(inputVal($event))"
-      />
-    </div>
-
-    <div class="field">
-      <label class="field-label" for="bWeight">ВЕС, Г (НЕОБЯЗАТЕЛЬНО)</label>
-      <input
-        class="input num"
-        id="bWeight"
-        type="number"
-        inputmode="numeric"
-        min="500"
-        max="30000"
-        step="10"
-        placeholder="Например, 6400"
-        [value]="babyWeightGrams()"
-        (input)="babyWeightGrams.set(inputVal($event))"
-      />
-    </div>
-
-    <button
-      type="button"
-      class="save"
-      (click)="submitBaby()"
-      [disabled]="!babyName().trim() || isLoading()"
+    <app-bottom-sheet
+      [accentColor]="babyColor()"
+      [ariaLabel]="editingBabyIndex() !== null ? 'Профиль малыша' : 'Новый малыш'"
+      (closeSheet)="closeSheet()"
     >
-      Сохранить
-    </button>
-
-    @if (editingBabyIndex() !== null && draftBabies().length > 1) {
-      <button type="button" class="danger" (click)="deleteEditingBaby()">Удалить малыша</button>
-    }
-  }
-</section>
-
-<!-- Шторка участника -->
-<div class="backdrop" [class.open]="sheetOpen()" (click)="closeSheet()"></div>
-<section class="sheet" [class.open]="sheetOpen()" role="dialog" aria-modal="true">
-  @if (sheetOpen()) {
-    <div class="grabber"></div>
-    <div class="sheet-head">
-      <h2>{{ isNewMember() ? 'Открыть доступ' : 'Участник' }}</h2>
-      <button
-        type="button"
-        class="icon-btn"
-        style="background: var(--surface-2)"
-        (click)="closeSheet()"
-        aria-label="Закрыть"
-      >
-        <svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
-      </button>
-    </div>
-
-    <div class="field">
-      <label class="field-label" for="mEmail">Gmail</label>
-      <input
-        class="input"
-        id="mEmail"
-        type="email"
-        placeholder="name@gmail.com"
-        [value]="sheetEmail()"
-        (input)="sheetEmail.set(inputVal($event))"
-        [disabled]="!isNewMember()"
-      />
-    </div>
-
-    <div class="field">
-      <span class="field-label">Кто это</span>
-      <div class="role-grid">
-        @for (r of roles; track r) {
+      <div class="sheet-inner" [style.--c]="babyColor()">
+        <div class="sheet-head">
+          <h2>{{ editingBabyIndex() !== null ? 'Профиль малыша' : 'Новый малыш' }}</h2>
           <button
             type="button"
-            class="chip"
-            [attr.aria-pressed]="sheetRole() === r && !customRole()"
-            (click)="selectRole(r)"
+            class="icon-btn"
+            style="background: var(--surface-2)"
+            (click)="closeSheet()"
+            aria-label="Закрыть"
           >
-            {{ r }}
+            <svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </button>
+        </div>
+
+        <div class="baby-hero-avatar">
+          <div class="hero-circle">{{ initialOf(babyName() || 'М') }}</div>
+          <div class="palette-row">
+            @for (p of palette; track p.accentColor) {
+              <button
+                type="button"
+                class="palette-dot"
+                [style.--dot-c]="p.accentColor"
+                [class.active]="babyColor() === p.accentColor"
+                (click)="selectBabyPalette(p.accentColor, p.bgTint)"
+                aria-label="Выбрать цвет"
+              ></button>
+            }
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="bName">ИМЯ</label>
+          <input
+            class="input"
+            id="bName"
+            type="text"
+            maxlength="20"
+            placeholder="Например, Мия"
+            [value]="babyName()"
+            (input)="babyName.set(inputVal($event))"
+          />
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="bBirth">ДАТА РОЖДЕНИЯ (НЕОБЯЗАТЕЛЬНО)</label>
+          <input
+            class="input date-input"
+            id="bBirth"
+            type="date"
+            [value]="babyBirthDate()"
+            (input)="babyBirthDate.set(inputVal($event))"
+          />
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="bWeight">ВЕС, Г (НЕОБЯЗАТЕЛЬНО)</label>
+          <input
+            class="input num"
+            id="bWeight"
+            type="number"
+            inputmode="numeric"
+            min="500"
+            max="30000"
+            step="10"
+            placeholder="Например, 6400"
+            [value]="babyWeightGrams()"
+            (input)="babyWeightGrams.set(inputVal($event))"
+          />
+        </div>
+
+        <button
+          type="button"
+          class="save"
+          (click)="submitBaby()"
+          [disabled]="!babyName().trim() || isLoading()"
+        >
+          Сохранить
+        </button>
+
+        @if (editingBabyIndex() !== null && draftBabies().length > 1) {
+          <button type="button" class="danger" (click)="deleteEditingBaby()">Удалить малыша</button>
         }
       </div>
-      <input
-        class="input"
-        maxlength="20"
-        placeholder="Или своя подпись: крёстная, соседка…"
-        [value]="customRole()"
-        (input)="onCustomRoleInput(inputVal($event))"
-      />
-    </div>
-
-    <button
-      type="button"
-      class="save"
-      (click)="submitMember()"
-      [disabled]="!sheetEmail().trim() || (!sheetRole() && !customRole().trim())"
-    >
-      {{ isNewMember() ? 'Отправить приглашение' : 'Сохранить' }}
-    </button>
-
-    @if (!isNewMember() && !isOwnerMember()) {
-      <button type="button" class="danger" (click)="deleteMember()">Убрать из семьи</button>
-    }
+    </app-bottom-sheet>
   }
 </section>
+<!-- Шторка участника -->
+@if (sheetOpen()) {
+  <app-bottom-sheet
+    [ariaLabel]="isNewMember() ? 'Открыть доступ' : 'Участник'"
+    (closeSheet)="closeSheet()"
+  >
+    <div class="sheet-inner">
+      <div class="sheet-head">
+        <h2>{{ isNewMember() ? 'Открыть доступ' : 'Участник' }}</h2>
+        <button
+          type="button"
+          class="icon-btn"
+          style="background: var(--surface-2)"
+          (click)="closeSheet()"
+          aria-label="Закрыть"
+        >
+          <svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="mEmail">Gmail</label>
+        <input
+          class="input"
+          id="mEmail"
+          type="email"
+          placeholder="name@gmail.com"
+          [value]="sheetEmail()"
+          (input)="sheetEmail.set(inputVal($event))"
+          [disabled]="!isNewMember()"
+        />
+      </div>
+
+      <div class="field">
+        <span class="field-label">Кто это</span>
+        <div class="role-grid">
+          @for (r of roles; track r) {
+            <button
+              type="button"
+              class="chip"
+              [attr.aria-pressed]="sheetRole() === r && !customRole()"
+              (click)="selectRole(r)"
+            >
+              {{ r }}
+            </button>
+          }
+        </div>
+        <input
+          class="input"
+          maxlength="20"
+          placeholder="Или своя подпись: крёстная, соседка…"
+          [value]="customRole()"
+          (input)="onCustomRoleInput(inputVal($event))"
+        />
+      </div>
+
+      <button
+        type="button"
+        class="save"
+        (click)="submitMember()"
+        [disabled]="!sheetEmail().trim() || (!sheetRole() && !customRole().trim())"
+      >
+        {{ isNewMember() ? 'Отправить приглашение' : 'Сохранить' }}
+      </button>
+
+      @if (!isNewMember() && !isOwnerMember()) {
+        <button type="button" class="danger" (click)="deleteMember()">Убрать из семьи</button>
+      }
+    </div>
+  </app-bottom-sheet>
+}
 
 <!-- Шторка с QR-кодом -->
-<div class="backdrop" [class.open]="qrSheetOpen()" (click)="closeSheet()"></div>
-<section class="sheet" [class.open]="qrSheetOpen()" role="dialog" aria-modal="true">
-  @if (qrSheetOpen()) {
-    <div class="grabber"></div>
-    <div class="sheet-head">
-      <h2>QR-код приложения</h2>
-      <button
-        type="button"
-        class="icon-btn"
-        style="background: var(--surface-2)"
-        (click)="closeSheet()"
-        aria-label="Закрыть"
-      >
-        <svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
+@if (qrSheetOpen()) {
+  <app-bottom-sheet ariaLabel="QR-код приложения" (closeSheet)="closeSheet()">
+    <div class="sheet-inner">
+      <div class="sheet-head">
+        <h2>QR-код приложения</h2>
+        <button
+          type="button"
+          class="icon-btn"
+          style="background: var(--surface-2)"
+          (click)="closeSheet()"
+          aria-label="Закрыть"
+        >
+          <svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+      </div>
+
+      <p class="qr-caption">Наведите камеру телефона, чтобы открыть трекер и добавить на экран</p>
+
+      <div class="qr-box" [innerHTML]="qrSvg()" aria-label="QR-код для перехода в приложение"></div>
+
+      <button type="button" class="btn primary pill block" (click)="copyAppLink()">
+        Скопировать ссылку
       </button>
     </div>
-
-    <p class="qr-caption">Наведите камеру телефона, чтобы открыть трекер и добавить на экран</p>
-
-    <div class="qr-box" [innerHTML]="qrSvg()" aria-label="QR-код для перехода в приложение"></div>
-
-    <button type="button" class="btn primary pill block" (click)="copyAppLink()">
-      Скопировать ссылку
-    </button>
-  }
-</section>
+  </app-bottom-sheet>
+}
 
 <!-- Шторка инструкции по установке -->
-<div class="backdrop" [class.open]="installSheetOpen()" (click)="closeSheet()"></div>
-<section class="sheet" [class.open]="installSheetOpen()" role="dialog" aria-modal="true">
-  @if (installSheetOpen()) {
-    <div class="grabber"></div>
-    <div class="sheet-head">
-      <h2>Установка приложения</h2>
-      <button
-        type="button"
-        class="icon-btn"
-        style="background: var(--surface-2)"
-        (click)="closeSheet()"
-        aria-label="Закрыть"
-      >
-        <svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
-      </button>
+@if (installSheetOpen()) {
+  <app-bottom-sheet ariaLabel="Установка приложения" (closeSheet)="closeSheet()">
+    <div class="sheet-inner">
+      <div class="sheet-head">
+        <h2>Установка приложения</h2>
+        <button
+          type="button"
+          class="icon-btn"
+          style="background: var(--surface-2)"
+          (click)="closeSheet()"
+          aria-label="Закрыть"
+        >
+          <svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+      </div>
+
+      <p class="hint" style="margin: -8px 0 0">
+        Приложение работает без App Store и Google Play — добавляется на рабочий стол как обычная
+        иконка.
+      </p>
+
+      <div class="os-tabs" role="tablist">
+        <button
+          type="button"
+          class="os-tab"
+          role="tab"
+          [attr.aria-selected]="installOs() === 'ios'"
+          (click)="installOs.set('ios')"
+        >
+          iPhone (Safari)
+        </button>
+        <button
+          type="button"
+          class="os-tab"
+          role="tab"
+          [attr.aria-selected]="installOs() === 'android'"
+          (click)="installOs.set('android')"
+        >
+          Android (Chrome)
+        </button>
+      </div>
+
+      @if (installOs() === 'ios') {
+        <ol class="install-steps">
+          <li>
+            <span class="step-num">1</span>
+            <span>Откройте сайт приложения в браузере <strong>Safari</strong></span>
+          </li>
+          <li>
+            <span class="step-num">2</span>
+            <span
+              >Нажмите кнопку <strong>«Поделиться»</strong> (квадрат со стрелкой вверх внизу
+              экрана)</span
+            >
+          </li>
+          <li>
+            <span class="step-num">3</span>
+            <span
+              >Пролистайте вниз и выберите <strong>«На экран „Домой“»</strong> →
+              <strong>«Добавить»</strong></span
+            >
+          </li>
+        </ol>
+      } @else {
+        <ol class="install-steps">
+          <li>
+            <span class="step-num">1</span>
+            <span>Откройте сайт приложения в браузере <strong>Chrome</strong></span>
+          </li>
+          <li>
+            <span class="step-num">2</span>
+            <span>Нажмите на меню <strong>⋮</strong> в правом верхнем углу экрана</span>
+          </li>
+          <li>
+            <span class="step-num">3</span>
+            <span
+              >Выберите <strong>«Добавить на гл. экран»</strong> или
+              <strong>«Установить приложение»</strong></span
+            >
+          </li>
+        </ol>
+      }
+
+      <button type="button" class="btn primary pill block" (click)="closeSheet()">Понятно</button>
     </div>
-
-    <p class="hint" style="margin: -8px 0 0">
-      Приложение работает без App Store и Google Play — добавляется на рабочий стол как обычная
-      иконка.
-    </p>
-
-    <div class="os-tabs" role="tablist">
-      <button
-        type="button"
-        class="os-tab"
-        role="tab"
-        [attr.aria-selected]="installOs() === 'ios'"
-        (click)="installOs.set('ios')"
-      >
-        iPhone (Safari)
-      </button>
-      <button
-        type="button"
-        class="os-tab"
-        role="tab"
-        [attr.aria-selected]="installOs() === 'android'"
-        (click)="installOs.set('android')"
-      >
-        Android (Chrome)
-      </button>
-    </div>
-
-    @if (installOs() === 'ios') {
-      <ol class="install-steps">
-        <li>
-          <span class="step-num">1</span>
-          <span>Откройте сайт приложения в браузере <strong>Safari</strong></span>
-        </li>
-        <li>
-          <span class="step-num">2</span>
-          <span
-            >Нажмите кнопку <strong>«Поделиться»</strong> (квадрат со стрелкой вверх внизу
-            экрана)</span
-          >
-        </li>
-        <li>
-          <span class="step-num">3</span>
-          <span
-            >Пролистайте вниз и выберите <strong>«На экран „Домой“»</strong> →
-            <strong>«Добавить»</strong></span
-          >
-        </li>
-      </ol>
-    } @else {
-      <ol class="install-steps">
-        <li>
-          <span class="step-num">1</span>
-          <span>Откройте сайт приложения в браузере <strong>Chrome</strong></span>
-        </li>
-        <li>
-          <span class="step-num">2</span>
-          <span>Нажмите на меню <strong>⋮</strong> в правом верхнем углу экрана</span>
-        </li>
-        <li>
-          <span class="step-num">3</span>
-          <span
-            >Выберите <strong>«Добавить на гл. экран»</strong> или
-            <strong>«Установить приложение»</strong></span
-          >
-        </li>
-      </ol>
-    }
-
-    <button type="button" class="btn primary pill block" (click)="closeSheet()">Понятно</button>
-  }
-</section>
+  </app-bottom-sheet>
+}
