@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { BabyCard } from './components/baby-card/baby-card';
-import { ConfirmDialog, ConfirmDialogData } from './components/confirm-dialog/confirm-dialog';
+import { ConfirmDialog } from './components/confirm-dialog/confirm-dialog';
 import { HistoryTab } from './components/history-tab/history-tab';
 import { LoginScreen } from './components/login-screen/login-screen';
 import { QuickLogSheet } from './components/quick-log-sheet/quick-log-sheet';
@@ -18,11 +18,11 @@ import { ToastBanner } from './components/toast-banner/toast-banner';
 import {
   BabyConfig,
   BabyDashboardItem,
-  DEFAULT_BABY_COLOR,
   DEFAULT_INITIAL_VOLUME_ML,
   DraftBaby,
   FeedingRecord,
 } from './models/feeding.model';
+import { FeedingActionsService } from './services/feeding-actions';
 import { FeedingPredictor } from './services/feeding-predictor';
 import { SupabaseStore } from './services/supabase';
 import { ThemeService } from './services/theme';
@@ -31,7 +31,6 @@ import { formatDuration, MS_PER_DAY, MS_PER_HOUR } from './utils/time.utils';
 
 export type AppTab = 'dashboard' | 'history' | 'settings';
 
-const ROLE_KEY = 'baby_tracker_role';
 const TICK_MS = 30_000;
 
 const TAB_TITLES: Record<AppTab, string> = {
@@ -58,6 +57,7 @@ const TAB_TITLES: Record<AppTab, string> = {
 })
 export class App implements OnInit, OnDestroy {
   readonly sheets = inject(SupabaseStore);
+  readonly actions = inject(FeedingActionsService);
   readonly toast = inject(ToastStore);
   readonly theme = inject(ThemeService);
   private readonly predictor = inject(FeedingPredictor);
@@ -72,17 +72,14 @@ export class App implements OnInit, OnDestroy {
   };
 
   readonly now = signal(Date.now());
-  readonly myRole = signal(localStorage.getItem(ROLE_KEY) || 'Папа');
   readonly activeTab = signal<AppTab>('dashboard');
-
   readonly draftBabies = signal<DraftBaby[]>([]);
+  readonly historyFilterBabyId = signal('all');
   readonly quickLogTarget = signal<{
     baby: BabyConfig;
     records: FeedingRecord[];
     initialVolume: number;
   } | null>(null);
-  readonly confirmDialog = signal<ConfirmDialogData | null>(null);
-  readonly historyFilterBabyId = signal('all');
 
   readonly pageTitle = computed(() =>
     !this.sheets.isAuthenticated() || this.sheets.needsOnboarding()
@@ -112,7 +109,7 @@ export class App implements OnInit, OnDestroy {
         if (!isReadyToFeed) {
           remainingText = `Ещё ${formatDuration(Math.max(0, readyMs - diffMs))}`;
         }
-        authorRole = this.formatAuthorRole(lastRecord.createdByEmail);
+        authorRole = this.actions.formatAuthorRole(lastRecord.createdByEmail);
       }
 
       const total24hMl = babyRecords
@@ -175,107 +172,16 @@ export class App implements OnInit, OnDestroy {
     this.activeTab.set('settings');
   }
 
-  async onSaveBabiesList(list: DraftBaby[], silent = false): Promise<void> {
+  async onSaveBabiesList(list: DraftBaby[]): Promise<void> {
     this.draftBabies.set(list);
-    await this.sheets.saveBabies(list);
-    if (!silent) {
-      this.toast.show('Сохранено ✓');
-    }
-  }
-
-  async onIntervalChange(hours: number): Promise<void> {
-    try {
-      await this.sheets.saveFeedingInterval(hours);
-      this.toast.show(`Интервал: ${String(hours).replace('.', ',')} ч`);
-    } catch {
-      this.toast.showDanger('Не удалось сохранить интервал');
-    }
-  }
-
-  async onSaveMember(event: { email: string; role: string; isNew: boolean }): Promise<void> {
-    try {
-      await this.sheets.saveMemberRole(event.email, event.role);
-      const myEmail = (this.sheets.currentUser()?.email || '').toLowerCase().trim();
-      if (event.email === myEmail) {
-        this.myRole.set(event.role);
-        localStorage.setItem(ROLE_KEY, event.role);
-      }
-      this.toast.show(event.isNew ? 'Приглашение отправлено ✓' : 'Роль сохранена ✓');
-    } catch {
-      this.toast.showDanger('Не удалось сохранить участника');
-    }
-  }
-
-  async runConfirmDialog(): Promise<void> {
-    const current = this.confirmDialog();
-    this.confirmDialog.set(null);
-    await current?.onConfirm();
+    await this.actions.saveBabies(list);
   }
 
   askDeleteBaby(event: { baby: DraftBaby; index: number; onDeleted: () => void }): void {
-    this.confirmDialog.set({
-      title: 'Удалить малыша?',
-      message: `Карточка <strong>${event.baby.name}</strong> скроется с экрана, но история кормлений останется в базе.`,
-      confirmText: 'Удалить',
-      onConfirm: async () => {
-        const prevList = [...this.draftBabies()];
-        const nextList = prevList.filter((_, i) => i !== event.index);
-        event.onDeleted();
-        await this.onSaveBabiesList(nextList, true);
-        this.toast.show(`Удалено: ${event.baby.name}`, {
-          accentColor: event.baby.accentColor,
-          actionLabel: 'Вернуть',
-          onUndo: async () => {
-            await this.onSaveBabiesList(prevList, true);
-            this.toast.show('Малыш возвращён ✓', { accentColor: event.baby.accentColor });
-          },
-        });
-      },
-    });
-  }
-
-  askRemoveMember(event: { email: string; role: string; onDeleted: () => void }): void {
-    this.confirmDialog.set({
-      title: 'Убрать из семьи?',
-      message: `<strong>${event.role}</strong> (${event.email}) потеряет доступ к общей базе кормлений.`,
-      confirmText: 'Убрать',
-      onConfirm: async () => {
-        try {
-          await this.sheets.removeMember(event.email);
-          event.onDeleted();
-          this.toast.showDanger('Доступ закрыт');
-        } catch {
-          this.toast.showDanger('Не удалось убрать участника');
-        }
-      },
-    });
-  }
-
-  askRemoveRecord(record: FeedingRecord): void {
-    this.confirmDialog.set({
-      title: 'Удалить запись?',
-      message: `<strong>${record.babyName}</strong> — ${record.volumeMl} мл в ${record.timeDisplay}`,
-      confirmText: 'Удалить',
-      onConfirm: async () => {
-        const babyColor = this.babyColorFor(record.babyId, record.babyName);
-        await this.sheets.deleteRecord(record.id);
-        this.toast.show(`${record.babyName} · ${record.volumeMl} мл удалено`, {
-          accentColor: babyColor,
-          actionLabel: 'Вернуть',
-          onUndo: async () => {
-            const baby = this.sheets
-              .babies()
-              .find((b) => b.id === record.babyId || b.name === record.babyName) || {
-              id: record.babyId,
-              name: record.babyName,
-              accentColor: DEFAULT_BABY_COLOR.accentColor,
-              bgTint: DEFAULT_BABY_COLOR.bgTint,
-            };
-            await this.sheets.addFeeding(baby, new Date(record.timestamp), record.volumeMl);
-            this.toast.show('Запись возвращена ✓', { accentColor: babyColor });
-          },
-        });
-      },
+    this.actions.askDeleteBaby({
+      ...event,
+      currentList: this.draftBabies(),
+      onUpdated: (next) => this.draftBabies.set(next),
     });
   }
 
@@ -290,7 +196,7 @@ export class App implements OnInit, OnDestroy {
 
   async onQuickLogSubmit(event: { baby: BabyConfig; date: Date; volumeMl: number }): Promise<void> {
     this.quickLogTarget.set(null);
-    await this.logFeedingWithToast(event.baby, event.date, event.volumeMl);
+    await this.actions.logFeeding(event.baby, event.date, event.volumeMl);
   }
 
   async quickLogBaby(item: BabyDashboardItem): Promise<void> {
@@ -298,57 +204,7 @@ export class App implements OnInit, OnDestroy {
     if (vol <= 0 || this.sheets.isLoading()) return;
 
     navigator?.vibrate?.(15);
-    await this.logFeedingWithToast(item.baby, new Date(this.now()), vol);
-  }
-  async updateRecordVolume(record: FeedingRecord, volumeMl: number): Promise<void> {
-    const prev = record.volumeMl;
-    const babyColor = this.babyColorFor(record.babyId, record.babyName);
-    await this.sheets.updateRecordVolume(record.id, volumeMl);
-    this.toast.show(`Объём: ${prev} → ${volumeMl} мл`, {
-      accentColor: babyColor,
-      actionLabel: 'Вернуть',
-      onUndo: async () => {
-        await this.sheets.updateRecordVolume(record.id, prev);
-        this.toast.show(`Возвращено ${prev} мл ✓`, { accentColor: babyColor });
-      },
-    });
-  }
-
-  private async logFeedingWithToast(baby: BabyConfig, date: Date, volumeMl: number): Promise<void> {
-    await this.sheets.addFeeding(baby, date, volumeMl);
-
-    const created = this.sheets
-      .records()
-      .find((r) => r.babyId === baby.id && r.volumeMl === volumeMl);
-
-    this.toast.show(`${baby.name} · +${volumeMl} мл ✓`, {
-      accentColor: baby.accentColor,
-      actionLabel: 'Отменить',
-      onUndo: created
-        ? async () => {
-            await this.sheets.deleteRecord(created.id);
-            this.toast.show('Кормление отменено', { accentColor: baby.accentColor });
-          }
-        : undefined,
-    });
-  }
-
-  private babyColorFor(babyId: string, babyName?: string): string {
-    const found = this.sheets.babies().find((b) => b.id === babyId || b.name === babyName);
-    return found?.accentColor || '#8E8E93';
-  }
-
-  private formatAuthorRole(createdByEmail?: string | null): string {
-    if (!createdByEmail) return '';
-    const clean = createdByEmail.toLowerCase().trim();
-    const myEmail = (this.sheets.currentUser()?.email || '').toLowerCase().trim();
-    if (clean === myEmail) return 'Вы';
-
-    const member = this.sheets.members().find((m) => m.email === clean);
-    if (member) return member.role;
-
-    const mine = this.myRole();
-    return mine === 'Папа' ? 'Мама' : mine === 'Мама' ? 'Папа' : 'Близкий';
+    await this.actions.logFeeding(item.baby, new Date(this.now()), vol);
   }
 
   private recordsForBaby(baby: BabyConfig): FeedingRecord[] {

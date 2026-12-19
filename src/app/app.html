@@ -64,9 +64,9 @@
             [needsOnboarding]="sheets.needsOnboarding()"
             (saveBabiesList)="onSaveBabiesList($event)"
             (requestDeleteBaby)="askDeleteBaby($event)"
-            (intervalChange)="onIntervalChange($event)"
-            (saveMember)="onSaveMember($event)"
-            (requestDeleteMember)="askRemoveMember($event)"
+            (intervalChange)="actions.saveInterval($event)"
+            (saveMember)="actions.saveMember($event)"
+            (requestDeleteMember)="actions.askRemoveMember($event)"
             (logout)="sheets.logout()"
             (notify)="toast.show($event)"
           />
@@ -92,11 +92,11 @@
             [records]="records24h()"
             [filterBabyId]="historyFilterBabyId()"
             [currentUserEmail]="sheets.currentUser()?.email || ''"
-            [myRole]="myRole()"
+            [myRole]="actions.myRole()"
             [now]="now()"
             (filterChange)="historyFilterBabyId.set($event)"
-            (removeRecord)="askRemoveRecord($event)"
-            (updateVolume)="updateRecordVolume($event.record, $event.volumeMl)"
+            (removeRecord)="actions.askRemoveRecord($event)"
+            (updateVolume)="actions.updateVolume($event.record, $event.volumeMl)"
           />
         } @placeholder {
           <div class="cards" aria-hidden="true">
@@ -109,7 +109,7 @@
   }
 </div>
 
-<!-- Плавающая нижняя навигация (снаружи .app-shell, чтобы не прыгала при transform) -->
+<!-- Плавающая нижняя навигация -->
 @if (sheets.isAuthReady() && sheets.isAuthenticated() && !sheets.needsOnboarding()) {
   <nav class="tabs" aria-label="Разделы">
     <button
@@ -162,7 +162,7 @@
       [babyRecords]="target.records"
       [intervalHours]="sheets.feedingIntervalHours()"
       [members]="sheets.members()"
-      [myRole]="myRole()"
+      [myRole]="actions.myRole()"
       [initialVolume]="target.initialVolume"
       [now]="now()"
       [isLoading]="sheets.isLoading()"
@@ -173,12 +173,12 @@
 }
 
 <!-- Единый диалог подтверждения -->
-@defer (when !!confirmDialog()) {
-  @if (confirmDialog(); as dialog) {
+@defer (when !!actions.confirmDialog()) {
+  @if (actions.confirmDialog(); as dialog) {
     <app-confirm-dialog
       [data]="dialog"
-      (confirm)="runConfirmDialog()"
-      (cancel)="confirmDialog.set(null)"
+      (confirm)="actions.runConfirm()"
+      (cancel)="actions.confirmDialog.set(null)"
     />
   }
 }
