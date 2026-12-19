@@ -71,7 +71,7 @@ export class App implements OnInit, OnDestroy {
   private readonly onVisibility = (): void => {
     if (!document.hidden && this.sheets.isAuthenticated()) {
       this.now.set(Date.now());
-      this.syncFamilyData();
+      void this.sheets.syncAll();
     }
   };
 
@@ -213,7 +213,6 @@ export class App implements OnInit, OnDestroy {
         weightGrams: b.weightGrams ?? null,
       })),
     );
-    this.sheets.loadMembers();
     this.activeTab.set('settings');
   }
 
@@ -414,13 +413,6 @@ export class App implements OnInit, OnDestroy {
   private applyTheme(mode: ThemeMode): void {
     document.documentElement.dataset['theme'] = mode;
     document.getElementById('theme-color-meta')?.setAttribute('content', THEME_META[mode]);
-  }
-
-  private syncFamilyData(): void {
-    this.sheets.loadFamilySettings();
-    this.sheets.loadRecords();
-    this.sheets.loadBabies();
-    this.sheets.loadMembers();
   }
 
   private formatAuthorRole(createdByEmail?: string | null): string {

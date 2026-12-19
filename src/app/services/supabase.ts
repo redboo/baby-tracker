@@ -13,12 +13,14 @@ import {
 const MAX_BABIES = 5;
 const RECORDS_LIMIT = 200;
 const BABIES_COUNT_KEY = 'baby_tracker_babies_count';
+const SYNC_COOLDOWN_MS = 10_000;
 
 @Injectable({ providedIn: 'root' })
 export class SupabaseStore {
   private client: SupabaseClient | null = null;
   private channel: RealtimeChannel | null = null;
   private signInTask: Promise<void> | null = null;
+  private lastSyncAt = 0;
 
   readonly currentUser = signal<User | null>(null);
   readonly familyId = signal<string | null>(null);
@@ -71,22 +73,19 @@ export class SupabaseStore {
     try {
       const supabase = await this.db();
 
-      // КРИТИЧНО: не делаем await запросов к БД внутри onAuthStateChange,
-      // чтобы избежать deadlock на Navigator LockManager при рефреше токена.
       supabase.auth.onAuthStateChange((event, session) => {
-        if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && session?.user) {
+        if (
+          (event === 'INITIAL_SESSION' || event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') &&
+          session?.user
+        ) {
           const user = session.user;
           setTimeout(() => void this.handleUserSession(user), 0);
         } else if (event === 'SIGNED_OUT') {
           this.resetState();
         }
+        this.isAuthReady.set(true);
       });
-
-      const { data } = await supabase.auth.getSession();
-      if (data.session?.user) {
-        await this.handleUserSession(data.session.user);
-      }
-    } finally {
+    } catch {
       this.isAuthReady.set(true);
     }
   }
@@ -111,6 +110,7 @@ export class SupabaseStore {
   private resetState(): void {
     this.currentUser.set(null);
     this.familyId.set(null);
+    this.lastSyncAt = 0;
     this.feedingIntervalHours.set(DEFAULT_FEEDING_INTERVAL_HOURS);
     this.babies.set([]);
     this.records.set([]);
@@ -148,18 +148,27 @@ export class SupabaseStore {
         if (error || !fId) throw error || new Error('Не удалось получить ID семьи');
 
         this.familyId.set(fId);
-        await Promise.all([
-          this.loadFamilySettings(),
-          this.loadBabies(),
-          this.loadRecords(),
-          this.loadMembers(),
-        ]);
+        await this.syncAll(true);
         await this.subscribeRealtime(fId);
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : 'неизвестная ошибка';
         this.error.set(`Ошибка подключения к базе: ${msg}`);
       }
     });
+  }
+
+  async syncAll(force = false): Promise<void> {
+    if (!this.familyId()) return;
+    const now = Date.now();
+    if (!force && now - this.lastSyncAt < SYNC_COOLDOWN_MS) return;
+
+    this.lastSyncAt = now;
+    await Promise.all([
+      this.loadFamilySettings(),
+      this.loadBabies(),
+      this.loadRecords(),
+      this.loadMembers(),
+    ]);
   }
 
   async loadFamilySettings(): Promise<void> {
