@@ -12,13 +12,11 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
-
   h2 {
     margin: 0;
     font-size: 17px;
     font-weight: 600;
   }
-
   p.hint {
     margin: -6px 0 0;
     font-size: 13px;
@@ -27,36 +25,25 @@
   }
 }
 
-.baby-list,
 .members {
   display: flex;
   flex-direction: column;
 }
 
-.baby-list {
-  gap: 10px;
-}
-
-.field-row {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-
 .grip,
-.swatch,
 .icon-btn,
 .member,
 .linkish,
 .chip,
 .save,
-.danger {
+.danger,
+.step-circle,
+.palette-dot {
   border: 0;
   font: inherit;
   cursor: pointer;
-
   &:disabled {
-    opacity: 0.4;
+    opacity: 0.35;
     cursor: not-allowed;
   }
 }
@@ -72,30 +59,14 @@
   background: transparent;
   touch-action: none;
   cursor: grab;
-
   svg {
     width: 18px;
     height: 18px;
     fill: currentColor;
   }
-
   &:active {
     cursor: grabbing;
     color: var(--text);
-  }
-}
-
-.swatch {
-  width: 18px;
-  height: 18px;
-  padding: 0;
-  border-radius: 50%;
-  background: var(--c);
-  flex: none;
-  transition: transform 0.15s;
-
-  &:active {
-    transform: scale(0.85);
   }
 }
 
@@ -111,11 +82,9 @@
   font: inherit;
   font-size: 15px;
   outline: none;
-
   &:focus {
     border-color: var(--muted);
   }
-
   &:disabled {
     opacity: 0.6;
   }
@@ -148,6 +117,22 @@ svg.i {
   gap: 10px;
 }
 
+.member-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+  &:first-child {
+    border-top: 0;
+    padding-top: 0;
+  }
+  .member {
+    border-top: 0;
+    padding: 0;
+  }
+}
+
 .member {
   display: flex;
   align-items: center;
@@ -158,19 +143,16 @@ svg.i {
   border-top: 1px solid var(--line);
   background: transparent;
   color: var(--text);
-
   &:first-child {
     border-top: 0;
     padding-top: 0;
   }
-
   .txt {
     flex: 1;
     min-width: 0;
     display: flex;
     flex-direction: column;
     gap: 2px;
-
     b {
       font-size: 15px;
       font-weight: 600;
@@ -178,7 +160,6 @@ svg.i {
       align-items: center;
       gap: 8px;
     }
-
     span {
       font-size: 13px;
       color: var(--muted);
@@ -200,7 +181,10 @@ svg.i {
   font-weight: 700;
   font-size: 15px;
 }
-
+.baby-avatar {
+  background: color-mix(in srgb, var(--c) 18%, transparent);
+  color: var(--c);
+}
 .role {
   font-size: 12px;
   font-weight: 600;
@@ -209,11 +193,68 @@ svg.i {
   background: var(--surface-2);
   color: var(--muted);
 }
-
 .chev {
   color: var(--muted);
   width: 18px;
   height: 18px;
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.setting-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.setting-badge {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--text);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.setting-txt {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  b {
+    font-size: 15px;
+    font-weight: 600;
+  }
+  span {
+    font-size: 13px;
+    color: var(--muted);
+  }
+}
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.step-circle {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 600;
+  display: grid;
+  place-items: center;
+}
+.step-val {
+  min-width: 46px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 600;
 }
 
 .footer-links {
@@ -221,7 +262,6 @@ svg.i {
   justify-content: flex-end;
   padding: 0 4px;
 }
-
 .linkish,
 .danger {
   background: transparent;
@@ -229,17 +269,14 @@ svg.i {
   font-weight: 600;
   font-size: 15px;
 }
-
 .linkish {
   padding: 8px 4px;
 }
-
 .danger {
   height: 46px;
   border-radius: 14px;
 }
 
-/* Футер приложения */
 .app-about {
   margin-top: 8px;
   padding: 8px 0 12px;
@@ -247,22 +284,17 @@ svg.i {
   font-size: 12.5px;
   line-height: 1.6;
   color: var(--muted);
-
   p {
     margin: 0;
   }
-
   strong {
     color: var(--text);
     font-weight: 600;
   }
-
   a {
     color: var(--muted);
     text-decoration: underline;
     text-underline-offset: 3px;
-    transition: color 0.15s;
-
     &:hover,
     &:active {
       color: var(--text);
@@ -274,9 +306,7 @@ svg.i {
   display: inline-block;
   color: #ff5c7c;
   animation: heartbeat 2.4s ease-in-out infinite;
-  transform-origin: center;
 }
-
 @keyframes heartbeat {
   0%,
   100% {
@@ -296,7 +326,6 @@ svg.i {
   }
 }
 
-/* Шторка участника и QR-кода */
 .backdrop {
   position: fixed;
   inset: 0;
@@ -305,13 +334,11 @@ svg.i {
   pointer-events: none;
   transition: opacity 0.25s;
   z-index: 20;
-
   &.open {
     opacity: 1;
     pointer-events: auto;
   }
 }
-
 :host-context([data-theme='night']) .backdrop {
   background: rgba(0, 0, 0, 0.75);
 }
@@ -332,7 +359,6 @@ svg.i {
   display: flex;
   flex-direction: column;
   gap: 18px;
-
   &.open {
     transform: translate(-50%, 0);
   }
@@ -345,17 +371,55 @@ svg.i {
   background: var(--surface-2);
   margin: 0 auto;
 }
-
 .sheet-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
-
   h2 {
     margin: 0;
     font-size: 20px;
     font-weight: 700;
   }
+}
+
+.baby-hero-avatar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+.hero-circle {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--c) 20%, transparent);
+  color: var(--c);
+  display: grid;
+  place-items: center;
+  font-size: 28px;
+  font-weight: 700;
+}
+.palette-row {
+  display: flex;
+  gap: 10px;
+}
+.palette-dot {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--dot-c);
+  &.active {
+    transform: scale(1.15);
+    box-shadow:
+      0 0 0 2px var(--surface),
+      0 0 0 4px var(--dot-c);
+  }
+}
+.date-input {
+  color-scheme: dark;
+}
+:host-context([data-theme='light']) .date-input {
+  color-scheme: light;
 }
 
 .qr-caption {
@@ -365,7 +429,6 @@ svg.i {
   line-height: 1.45;
   text-align: center;
 }
-
 .qr-box {
   width: 216px;
   height: 216px;
@@ -376,7 +439,6 @@ svg.i {
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
   display: grid;
   place-items: center;
-
   ::ng-deep svg {
     width: 100%;
     height: 100%;
@@ -389,19 +451,16 @@ svg.i {
   flex-direction: column;
   gap: 8px;
 }
-
 .field-label {
   font-size: 13px;
   color: var(--muted);
   font-weight: 600;
 }
-
 .role-grid {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
-
 .chip {
   padding: 8px 16px;
   border-radius: 999px;
@@ -409,13 +468,11 @@ svg.i {
   color: var(--text);
   font-size: 14px;
   font-weight: 500;
-
   &[aria-pressed='true'] {
     background: var(--text);
     color: var(--bg);
   }
 }
-
 .save {
   height: 54px;
   border-radius: 18px;
@@ -427,30 +484,21 @@ svg.i {
 
 .cdk-drag-preview {
   display: flex;
-  gap: 8px;
   align-items: center;
+  gap: 8px;
+  background: var(--surface);
+  border-radius: 16px;
+  padding: 8px 12px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
   z-index: 100 !important;
-
-  .grip {
-    cursor: grabbing;
-    color: var(--text);
-  }
-
-  .input {
-    border-color: var(--c);
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
-  }
 }
-
 .cdk-drag-placeholder {
   opacity: 0.25;
 }
-
 .cdk-drag-animating {
   transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
 }
-
-.baby-list.cdk-drop-list-dragging .field-row:not(.cdk-drag-placeholder) {
+.members.cdk-drop-list-dragging .member-row:not(.cdk-drag-placeholder) {
   transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
 }
 
@@ -462,7 +510,6 @@ svg.i {
   border-radius: 999px;
   background: var(--surface-2);
 }
-
 .os-tab {
   height: 38px;
   border: 0;
@@ -473,16 +520,11 @@ svg.i {
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  transition:
-    background 0.15s,
-    color 0.15s;
-
   &[aria-selected='true'] {
     background: var(--text);
     color: var(--bg);
   }
 }
-
 .install-steps {
   list-style: none;
   margin: 0;
@@ -490,7 +532,6 @@ svg.i {
   display: flex;
   flex-direction: column;
   gap: 12px;
-
   li {
     display: flex;
     align-items: flex-start;
@@ -500,7 +541,6 @@ svg.i {
     color: var(--text);
   }
 }
-
 .step-num {
   width: 26px;
   height: 26px;

@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
-import { BabyDashboardItem } from '../../app';
-import { BabyConfig } from '../../models/feeding.model';
+import { BabyConfig, BabyDashboardItem } from '../../models/feeding.model';
 
 @Component({
   selector: 'app-baby-card',

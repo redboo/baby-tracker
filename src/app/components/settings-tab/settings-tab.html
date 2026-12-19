@@ -1,12 +1,14 @@
 <div class="settings-wrap">
-  <!-- Панель 1: Малыши -->
+  <!-- Панель 1: Малыши (как в «Доступ к базе» + перенос) -->
   <section class="panel">
     <h2>Малыши</h2>
-    <p class="hint">От 1 до 5 детей. Перетащите за ручку, чтобы поменять порядок карточек.</p>
+    <p class="hint">
+      Нажмите на малыша, чтобы указать возраст и вес, или потяните за ручку для сортировки.
+    </p>
 
-    <div class="baby-list" cdkDropList (cdkDropListDropped)="onDropBaby($event)">
+    <div class="members" cdkDropList (cdkDropListDropped)="onDropBaby($event)">
       @for (baby of draftBabies(); track baby.id || $index) {
-        <div class="field-row" cdkDrag [style.--c]="baby.accentColor">
+        <div class="member-row" cdkDrag [style.--c]="baby.accentColor">
           <button type="button" class="grip" cdkDragHandle aria-label="Переместить ребёнка">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="9" cy="6" r="1.6" />
@@ -18,32 +20,18 @@
             </svg>
           </button>
 
-          <button
-            type="button"
-            class="swatch"
-            [style.background]="baby.accentColor"
-            (click)="colorChange.emit($index)"
-            aria-label="Сменить цвет малыша"
-          ></button>
-
-          <input
-            type="text"
-            class="input"
-            maxlength="20"
-            placeholder="Имя"
-            [value]="baby.name"
-            (input)="nameChange.emit({ index: $index, value: inputVal($event) })"
-          />
-
-          <button
-            type="button"
-            class="icon-btn"
-            (click)="removeChild.emit($index)"
-            [disabled]="draftBabies().length <= 1"
-            aria-label="Удалить ребёнка"
-          >
-            <svg class="i" viewBox="0 0 24 24">
-              <path d="M6 6l12 12M18 6L6 18" />
+          <button type="button" class="member" (click)="openEditBaby($index)">
+            <span class="avatar baby-avatar" aria-hidden="true">{{
+              initialOf(baby.name || 'М')
+            }}</span>
+            <span class="txt">
+              <b>{{ baby.name || 'Без имени' }}</b>
+              @if (formatBabySubtitle(baby); as sub) {
+                <span>{{ sub }}</span>
+              }
+            </span>
+            <svg class="i chev" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9 6l6 6-6 6" />
             </svg>
           </button>
         </div>
@@ -52,25 +40,55 @@
 
     <button
       type="button"
-      class="btn outline block"
-      (click)="addChild.emit()"
-      [disabled]="draftBabies().length >= 5"
+      class="btn outline pill block"
+      (click)="openAddBaby()"
+      [disabled]="draftBabies().length >= maxBabies"
     >
       + Добавить ребёнка
     </button>
-
-    <button
-      type="button"
-      class="btn primary pill block"
-      (click)="saveBabies.emit()"
-      [disabled]="isLoading()"
-    >
-      Сохранить
-    </button>
   </section>
 
-  <!-- Панель 2: Доступ и роли -->
+  <!-- Панель 2: Основное (Интервал с кнопками - / + как на референсе) -->
   @if (!needsOnboarding()) {
+    <section class="panel">
+      <h2>Основное</h2>
+
+      <div class="setting-row">
+        <div class="setting-info">
+          <span class="setting-badge" aria-hidden="true">
+            <mat-icon>timer</mat-icon>
+          </span>
+          <div class="setting-txt">
+            <b>Интервал</b>
+            <span>Общий для всей семьи</span>
+          </div>
+        </div>
+
+        <div class="stepper">
+          <button
+            type="button"
+            class="step-circle"
+            (click)="adjustInterval(-0.5)"
+            [disabled]="feedingIntervalHours() <= 1.5"
+            aria-label="Уменьшить интервал"
+          >
+            −
+          </button>
+          <span class="step-val num">{{ formatInterval(feedingIntervalHours()) }}</span>
+          <button
+            type="button"
+            class="step-circle"
+            (click)="adjustInterval(0.5)"
+            [disabled]="feedingIntervalHours() >= 6"
+            aria-label="Увеличить интервал"
+          >
+            +
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Панель 3: Доступ и роли -->
     <section class="panel">
       <h2>Доступ к базе</h2>
       <p class="hint">Все, кто здесь есть, видят и пополняют общую базу кормлений.</p>
@@ -102,12 +120,12 @@
         }
       </div>
 
-      <button type="button" class="btn outline block" (click)="openAddMember()">
+      <button type="button" class="btn outline pill block" (click)="openAddMember()">
         + Добавить пользователя
       </button>
     </section>
 
-    <!-- Панель 3: Поделиться приложением -->
+    <!-- Панель 4: Поделиться приложением -->
     <section class="panel">
       <h2>Поделиться приложением</h2>
       <p class="hint">
@@ -136,7 +154,7 @@
         </button>
       </div>
 
-      <button type="button" class="btn outline block" (click)="openInstallSheet()">
+      <button type="button" class="btn outline pill block" (click)="openInstallSheet()">
         Как установить на экран телефона
       </button>
     </section>
@@ -155,6 +173,101 @@
     </footer>
   }
 </div>
+
+<!-- Шторка профиля малыша (как на 2-м референсе в наших цветах) -->
+<div class="backdrop" [class.open]="babySheetOpen()" (click)="closeSheet()"></div>
+<section
+  class="sheet"
+  [class.open]="babySheetOpen()"
+  [style.--c]="babyColor()"
+  role="dialog"
+  aria-modal="true"
+>
+  @if (babySheetOpen()) {
+    <div class="grabber"></div>
+    <div class="sheet-head">
+      <h2>{{ editingBabyIndex() !== null ? 'Профиль малыша' : 'Новый малыш' }}</h2>
+      <button
+        type="button"
+        class="icon-btn"
+        style="background: var(--surface-2)"
+        (click)="closeSheet()"
+        aria-label="Закрыть"
+      >
+        <svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
+    </div>
+
+    <div class="baby-hero-avatar">
+      <div class="hero-circle">{{ initialOf(babyName() || 'М') }}</div>
+      <div class="palette-row">
+        @for (p of palette; track p.accentColor) {
+          <button
+            type="button"
+            class="palette-dot"
+            [style.--dot-c]="p.accentColor"
+            [class.active]="babyColor() === p.accentColor"
+            (click)="selectBabyPalette(p.accentColor, p.bgTint)"
+            aria-label="Выбрать цвет"
+          ></button>
+        }
+      </div>
+    </div>
+
+    <div class="field">
+      <label class="field-label" for="bName">ИМЯ</label>
+      <input
+        class="input"
+        id="bName"
+        type="text"
+        maxlength="20"
+        placeholder="Например, Мия"
+        [value]="babyName()"
+        (input)="babyName.set(inputVal($event))"
+      />
+    </div>
+
+    <div class="field">
+      <label class="field-label" for="bBirth">ДАТА РОЖДЕНИЯ (НЕОБЯЗАТЕЛЬНО)</label>
+      <input
+        class="input date-input"
+        id="bBirth"
+        type="date"
+        [value]="babyBirthDate()"
+        (input)="babyBirthDate.set(inputVal($event))"
+      />
+    </div>
+
+    <div class="field">
+      <label class="field-label" for="bWeight">ВЕС, Г (НЕОБЯЗАТЕЛЬНО)</label>
+      <input
+        class="input num"
+        id="bWeight"
+        type="number"
+        inputmode="numeric"
+        min="500"
+        max="30000"
+        step="10"
+        placeholder="Например, 6400"
+        [value]="babyWeightGrams()"
+        (input)="babyWeightGrams.set(inputVal($event))"
+      />
+    </div>
+
+    <button
+      type="button"
+      class="save"
+      (click)="submitBaby()"
+      [disabled]="!babyName().trim() || isLoading()"
+    >
+      Сохранить
+    </button>
+
+    @if (editingBabyIndex() !== null && draftBabies().length > 1) {
+      <button type="button" class="danger" (click)="deleteEditingBaby()">Удалить малыша</button>
+    }
+  }
+</section>
 
 <!-- Шторка участника -->
 <div class="backdrop" [class.open]="sheetOpen()" (click)="closeSheet()"></div>
@@ -226,7 +339,7 @@
 </section>
 
 <!-- Шторка с QR-кодом -->
-<div class="backdrop" [class.open]="qrSheetOpen()" (click)="closeQrSheet()"></div>
+<div class="backdrop" [class.open]="qrSheetOpen()" (click)="closeSheet()"></div>
 <section class="sheet" [class.open]="qrSheetOpen()" role="dialog" aria-modal="true">
   @if (qrSheetOpen()) {
     <div class="grabber"></div>
@@ -236,7 +349,7 @@
         type="button"
         class="icon-btn"
         style="background: var(--surface-2)"
-        (click)="closeQrSheet()"
+        (click)="closeSheet()"
         aria-label="Закрыть"
       >
         <svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
@@ -254,17 +367,17 @@
 </section>
 
 <!-- Шторка инструкции по установке -->
-<div class="backdrop" [class.open]="installSheetOpen()" (click)="closeInstallSheet()"></div>
+<div class="backdrop" [class.open]="installSheetOpen()" (click)="closeSheet()"></div>
 <section class="sheet" [class.open]="installSheetOpen()" role="dialog" aria-modal="true">
   @if (installSheetOpen()) {
     <div class="grabber"></div>
     <div class="sheet-head">
-      <h2>Установка на экран</h2>
+      <h2>Установка приложения</h2>
       <button
         type="button"
         class="icon-btn"
         style="background: var(--surface-2)"
-        (click)="closeInstallSheet()"
+        (click)="closeSheet()"
         aria-label="Закрыть"
       >
         <svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
@@ -338,8 +451,6 @@
       </ol>
     }
 
-    <button type="button" class="btn primary pill block" (click)="closeInstallSheet()">
-      Понятно
-    </button>
+    <button type="button" class="btn primary pill block" (click)="closeSheet()">Понятно</button>
   }
 </section>
