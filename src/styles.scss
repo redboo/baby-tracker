@@ -34,3 +34,16 @@ mat-icon {
   overflow: hidden;
   flex-shrink: 0;
 }
+.app-shell {
+  transform-origin: top center;
+  transition:
+    transform 0.32s cubic-bezier(0.32, 0.72, 0, 1),
+    border-radius 0.32s cubic-bezier(0.32, 0.72, 0, 1),
+    filter 0.32s ease;
+}
+body:has(app-bottom-sheet) .app-shell {
+  transform: scale(0.94) translateY(8px);
+  border-radius: 22px;
+  overflow: hidden;
+  filter: brightness(0.84);
+}

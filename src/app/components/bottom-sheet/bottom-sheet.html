@@ -1,0 +1,27 @@
+<div class="sheet-backdrop" (click)="closeSheet.emit()">
+  <div
+    class="bottom-sheet"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-label]="ariaLabel()"
+    [class.has-accent]="!!accentColor()"
+    [class.dragging]="isDragging()"
+    [style.--sheet-accent]="accentColor()"
+    [style.transform]="dragY() > 0 ? 'translateY(' + dragY() + 'px)' : null"
+    (click)="$event.stopPropagation()"
+  >
+    <div
+      class="sheet-handle-zone"
+      (pointerdown)="onHandleDown($event)"
+      (pointermove)="onHandleMove($event)"
+      (pointerup)="onHandleUp()"
+      (pointercancel)="onHandleUp()"
+    >
+      <span class="sheet-grabber"></span>
+    </div>
+
+    <div class="sheet-body">
+      <ng-content />
+    </div>
+  </div>
+</div>
