@@ -12,6 +12,7 @@ import {
 
 const MAX_BABIES = 5;
 const RECORDS_LIMIT = 200;
+const BABIES_COUNT_KEY = 'baby_tracker_babies_count';
 
 @Injectable({ providedIn: 'root' })
 export class SupabaseStore {
@@ -23,6 +24,7 @@ export class SupabaseStore {
   readonly familyId = signal<string | null>(null);
   readonly feedingIntervalHours = signal<number>(DEFAULT_FEEDING_INTERVAL_HOURS);
   readonly babies = signal<BabyConfig[]>([]);
+  readonly skeletonSlots = signal<number[]>(this.readSkeletonSlots());
   readonly records = signal<FeedingRecord[]>([]);
   readonly members = signal<FamilyMember[]>([]);
   readonly isAuthReady = signal<boolean>(false);
@@ -69,8 +71,8 @@ export class SupabaseStore {
     try {
       const supabase = await this.db();
 
-      // КРИТИЧНО: никогда не делаем await запросов к БД внутри коллбэка onAuthStateChange,
-      // иначе @supabase/supabase-js ловит deadlock на Navigator LockManager при рефреше токена.
+      // КРИТИЧНО: не делаем await запросов к БД внутри onAuthStateChange,
+      // чтобы избежать deadlock на Navigator LockManager при рефреше токена.
       supabase.auth.onAuthStateChange((event, session) => {
         if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && session?.user) {
           const user = session.user;
@@ -113,6 +115,7 @@ export class SupabaseStore {
     this.babies.set([]);
     this.records.set([]);
     this.members.set([]);
+    this.syncBabiesCount(1);
     if (this.channel && this.client) {
       this.client.removeChannel(this.channel);
       this.channel = null;
@@ -203,7 +206,9 @@ export class SupabaseStore {
       return;
     }
 
-    this.babies.set((data || []).map((row, idx) => this.mapBaby(row, idx)));
+    const mapped = (data || []).map((row, idx) => this.mapBaby(row, idx));
+    this.babies.set(mapped);
+    this.syncBabiesCount(mapped.length);
   }
 
   async saveBabies(drafts: DraftBaby[]): Promise<void> {
@@ -364,6 +369,20 @@ export class SupabaseStore {
       throw error;
     }
     this.records.update((list) => list.map((r) => (r.id === recordId ? { ...r, volumeMl } : r)));
+  }
+
+  private readSkeletonSlots(): number[] {
+    const count = Math.min(
+      MAX_BABIES,
+      Math.max(1, Number(localStorage.getItem(BABIES_COUNT_KEY)) || 1),
+    );
+    return Array.from({ length: count }, (_, i) => i);
+  }
+
+  private syncBabiesCount(count: number): void {
+    const safeCount = Math.min(MAX_BABIES, Math.max(1, count || 1));
+    localStorage.setItem(BABIES_COUNT_KEY, String(safeCount));
+    this.skeletonSlots.set(Array.from({ length: safeCount }, (_, i) => i));
   }
 
   private normalizedUserEmail(): string {

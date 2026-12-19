@@ -28,3 +28,9 @@ body {
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.03em;
 }
+mat-icon {
+  width: 1em;
+  height: 1em;
+  overflow: hidden;
+  flex-shrink: 0;
+}

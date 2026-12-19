@@ -2,19 +2,169 @@
 <html lang="ru">
   <head>
     <meta charset="utf-8" />
-    <title>Трекер кормлений малыша</title>
+    <title>Малыши — трекер кормлений</title>
     <base href="/" />
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
     />
-    <link rel="icon" type="image/x-icon" href="favicon.ico" />
-    <link rel="manifest" href="manifest.webmanifest" />
-    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet" />
-    <meta id="theme-color-meta" name="theme-color" content="#0d0f14" />
     <meta name="description" content="Семейный трекер кормлений малышей" />
+    <meta id="theme-color-meta" name="theme-color" content="#0B0D12" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Малыши" />
+
+    <link rel="icon" type="image/x-icon" href="favicon.ico" />
+    <link rel="apple-touch-icon" href="icons/icon-192x192.png" />
+    <link rel="manifest" href="manifest.webmanifest" />
+
+    <!-- Шрифт иконок (неблокирующая загрузка): -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/icon?family=Material+Icons&display=swap"
+      rel="stylesheet"
+      media="print"
+      onload="this.media = 'all'"
+    />
+
+    <script>
+      (function () {
+        var t = localStorage.getItem('baby_tracker_theme') || 'dark';
+        document.documentElement.dataset.theme = t;
+        var c = { dark: '#0B0D12', night: '#000000', light: '#F2F3F7' };
+        var m = document.getElementById('theme-color-meta');
+        if (m && c[t]) m.setAttribute('content', c[t]);
+      })();
+    </script>
+
+    <style>
+      .boot-shell {
+        max-width: 430px;
+        margin: 0 auto;
+        min-height: 100dvh;
+        padding: calc(20px + env(safe-area-inset-top)) 16px
+          calc(110px + env(safe-area-inset-bottom));
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+      .boot-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding-top: 4px;
+      }
+      .boot-brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .boot-logo {
+        width: 32px;
+        height: 32px;
+        flex-shrink: 0;
+        color: #5b9bff;
+      }
+      [data-theme='night'] .boot-logo {
+        color: var(--text);
+      }
+      .boot-title {
+        margin: 0;
+        font-size: 32px;
+        line-height: 1.1;
+        font-weight: 700;
+        letter-spacing: -0.03em;
+      }
+      .boot-theme-btn {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: var(--surface);
+        flex-shrink: 0;
+      }
+      .boot-cards {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .boot-card {
+        height: 138px;
+        border-radius: 24px;
+        background: linear-gradient(
+          90deg,
+          var(--surface) 25%,
+          var(--surface-2) 50%,
+          var(--surface) 75%
+        );
+        background-size: 200% 100%;
+        animation: boot-shimmer 1.4s ease-in-out infinite;
+      }
+      .boot-tabs {
+        position: fixed;
+        left: 50%;
+        bottom: max(12px, calc(env(safe-area-inset-bottom) - 16px));
+        transform: translateX(-50%);
+        width: min(398px, calc(100% - 32px));
+        height: 62px;
+        border-radius: 26px;
+        background: var(--surface);
+        opacity: 0.7;
+      }
+      @keyframes boot-shimmer {
+        0% {
+          background-position: 200% 0;
+        }
+        100% {
+          background-position: -200% 0;
+        }
+      }
+    </style>
   </head>
   <body>
-    <app-root></app-root>
+    <app-root>
+      <div class="boot-shell" aria-hidden="true">
+        <header class="boot-bar">
+          <div class="boot-brand">
+            <svg
+              class="boot-logo"
+              xmlns="http://w3.org"
+              height="24px"
+              viewBox="0 0 24 24"
+              width="24px"
+              fill="currentColor"
+            >
+              <circle cx="14.5" cy="10.5" r="1.25" fill="currentColor" />
+              <circle cx="9.5" cy="10.5" r="1.25" fill="currentColor" />
+              <path
+                fill="currentColor"
+                d="M22.94 12.66q.06-.315.06-.66c0-.345-.02-.45-.06-.66a4.01 4.01 0 0 0-2.81-3.17a9.1 9.1 0 0 0-2.19-2.91C16.36 3.85 14.28 3 12 3s-4.36.85-5.94 2.26c-.92.81-1.67 1.8-2.19 2.91a3.99 3.99 0 0 0-2.81 3.17Q1 11.655 1 12c0 .345.02.45.06.66a4.01 4.01 0 0 0 2.81 3.17a9 9 0 0 0 2.17 2.89C7.62 20.14 9.71 21 12 21s4.38-.86 5.97-2.28c.9-.8 1.65-1.79 2.17-2.89a4 4 0 0 0 2.8-3.17M19 14c-.1 0-.19-.02-.29-.03c-.2.67-.49 1.29-.86 1.86C16.6 17.74 14.45 19 12 19s-4.6-1.26-5.85-3.17c-.37-.57-.66-1.19-.86-1.86c-.1.01-.19.03-.29.03c-1.1 0-2-.9-2-2s.9-2 2-2c.1 0 .19.02.29.03c.2-.67.49-1.29.86-1.86C7.4 6.26 9.55 5 12 5s4.6 1.26 5.85 3.17c.37.57.66 1.19.86 1.86c.1-.01.19-.03.29-.03c1.1 0 2 .9 2 2s-.9 2-2 2M7.5 14c.76 1.77 2.49 3 4.5 3s3.74-1.23 4.5-3z"
+              />
+            </svg>
+
+            <h1 class="boot-title">Малыши</h1>
+          </div>
+          <div class="boot-theme-btn"></div>
+        </header>
+        <div class="boot-cards" id="boot-cards">
+          <div class="boot-card"></div>
+        </div>
+        <div class="boot-tabs"></div>
+      </div>
+      <script>
+        (function () {
+          var n = Math.min(
+            5,
+            Math.max(1, Number(localStorage.getItem('baby_tracker_babies_count')) || 1),
+          );
+          var box = document.getElementById('boot-cards');
+          if (box && n > 1) {
+            box.innerHTML = new Array(n + 1).join('<div class="boot-card"></div>');
+          }
+        })();
+      </script>
+    </app-root>
   </body>
 </html>

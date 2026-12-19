@@ -24,9 +24,9 @@
 
 .brand-icon {
   color: #5b9bff;
-  font-size: 32px;
   width: 32px;
   height: 32px;
+  flex-shrink: 0;
   transition: color 0.3s;
 }
 
@@ -167,4 +167,34 @@ nav.tabs {
     color: var(--text);
     background: var(--surface-2);
   }
+}
+
+.skeleton-card {
+  height: 138px;
+  border-radius: 24px;
+  background: linear-gradient(90deg, var(--surface) 25%, var(--surface-2) 50%, var(--surface) 75%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes skeleton-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.skeleton-tabs {
+  position: fixed;
+  left: 50%;
+  bottom: max(12px, calc(env(safe-area-inset-bottom) - 16px));
+  transform: translateX(-50%);
+  width: min(398px, calc(100% - 32px));
+  height: 62px;
+  border-radius: 26px;
+  background: var(--surface);
+  opacity: 0.7;
+  z-index: 10;
 }
