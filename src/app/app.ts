@@ -11,6 +11,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { BabyCard } from './components/baby-card/baby-card';
 import { ConfirmDialog, ConfirmDialogData } from './components/confirm-dialog/confirm-dialog';
 import { HistoryTab } from './components/history-tab/history-tab';
+import { LoginScreen } from './components/login-screen/login-screen';
 import { QuickLogSheet } from './components/quick-log-sheet/quick-log-sheet';
 import { SettingsTab } from './components/settings-tab/settings-tab';
 import { ToastBanner } from './components/toast-banner/toast-banner';
@@ -49,6 +50,7 @@ const TAB_TITLES: Record<AppTab, string> = {
     HistoryTab,
     SettingsTab,
     ToastBanner,
+    LoginScreen,
   ],
   templateUrl: './app.html',
   styleUrl: './app.scss',

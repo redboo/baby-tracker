@@ -42,21 +42,13 @@
     </main>
     <div class="skeleton-tabs" aria-hidden="true"></div>
   } @else if (!sheets.isAuthenticated()) {
-    <main class="center-screen">
-      <div class="hero-card panel-card">
-        <div class="hero-badge">
-          <mat-icon>local_drink</mat-icon>
-        </div>
-        <h2>Трекер кормлений</h2>
-        <p class="subtitle">
-          Общая таблица для обоих родителей с синхронизацией в реальном времени
-        </p>
-
-        <button type="button" class="btn primary pill block" (click)="sheets.login()">
-          Войти через Google
-        </button>
-      </div>
-    </main>
+    @defer (when !sheets.isAuthenticated()) {
+      <app-login-screen (login)="sheets.login()" />
+    } @placeholder {
+      <main class="cards" aria-hidden="true">
+        <div class="skeleton-card"></div>
+      </main>
+    }
   }
 
   <!-- ЭКРАН 2: Рабочая область -->
@@ -80,7 +72,6 @@
           />
         } @placeholder {
           <div class="cards" aria-hidden="true">
-            <div class="skeleton-card"></div>
             <div class="skeleton-card"></div>
           </div>
         }

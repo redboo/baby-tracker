@@ -34,11 +34,6 @@
   .brand-icon {
     color: var(--text);
   }
-
-  .hero-badge {
-    background: var(--surface-2);
-    color: var(--text);
-  }
 }
 
 .brand-title {
@@ -74,34 +69,6 @@
   background: rgba(239, 68, 68, 0.2);
   color: #fca5a5;
   font-size: 14px;
-}
-
-.center-screen {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.hero-card {
-  text-align: center;
-}
-
-.hero-badge {
-  width: 64px;
-  height: 64px;
-  margin: 0 auto 8px;
-  border-radius: 20px;
-  background: rgba(91, 155, 255, 0.16);
-  color: #5b9bff;
-  display: grid;
-  place-items: center;
-
-  mat-icon {
-    font-size: 32px;
-    width: 32px;
-    height: 32px;
-  }
 }
 
 .content-area,
