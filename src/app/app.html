@@ -63,7 +63,7 @@
   @else {
     <main class="content-area">
       @if (sheets.needsOnboarding() || activeTab() === 'settings') {
-        @defer {
+        @defer (when sheets.needsOnboarding() || activeTab() === 'settings') {
           <app-settings-tab
             [draftBabies]="draftBabies()"
             [members]="sheets.members()"
@@ -95,7 +95,7 @@
           }
         </div>
       } @else if (activeTab() === 'history') {
-        @defer {
+        @defer (when activeTab() === 'history') {
           <app-history-tab
             [babies]="sheets.babies()"
             [records]="records24h()"
@@ -163,32 +163,36 @@
   }
 
   <!-- Шторка быстрого ввода -->
-  @if (selectedBaby(); as baby) {
-    <app-quick-log-sheet
-      [baby]="baby"
-      [feedingTimeFormatted]="feedingTimeFormatted()"
-      [isCustomTime]="!!customFeedingDate()"
-      [selectedVolume]="selectedVolume()"
-      [smartPresets]="smartVolumePresets()"
-      [feederRoles]="availableFeeders()"
-      [selectedFeeder]="selectedFeeder()"
-      [isLoading]="sheets.isLoading()"
-      (closeSheet)="closeQuickLog()"
-      (timeChange)="setCustomTime($event)"
-      (resetTime)="customFeedingDate.set(null)"
-      (volumeChange)="selectedVolume.set($event)"
-      (feederChange)="selectedFeeder.set($event)"
-      (submitFeeding)="submitFeeding()"
-    />
+  @defer (when !!selectedBaby()) {
+    @if (selectedBaby(); as baby) {
+      <app-quick-log-sheet
+        [baby]="baby"
+        [feedingTimeFormatted]="feedingTimeFormatted()"
+        [isCustomTime]="!!customFeedingDate()"
+        [selectedVolume]="selectedVolume()"
+        [smartPresets]="smartVolumePresets()"
+        [feederRoles]="availableFeeders()"
+        [selectedFeeder]="selectedFeeder()"
+        [isLoading]="sheets.isLoading()"
+        (closeSheet)="closeQuickLog()"
+        (timeChange)="setCustomTime($event)"
+        (resetTime)="customFeedingDate.set(null)"
+        (volumeChange)="selectedVolume.set($event)"
+        (feederChange)="selectedFeeder.set($event)"
+        (submitFeeding)="submitFeeding()"
+      />
+    }
   }
 
   <!-- Единый диалог подтверждения -->
-  @if (confirmDialog(); as dialog) {
-    <app-confirm-dialog
-      [data]="dialog"
-      (confirm)="runConfirmDialog()"
-      (cancel)="confirmDialog.set(null)"
-    />
+  @defer (when !!confirmDialog()) {
+    @if (confirmDialog(); as dialog) {
+      <app-confirm-dialog
+        [data]="dialog"
+        (confirm)="runConfirmDialog()"
+        (cancel)="confirmDialog.set(null)"
+      />
+    }
   }
 
   <!-- Плавающая капсула уведомлений -->
