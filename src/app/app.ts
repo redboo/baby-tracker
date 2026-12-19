@@ -13,6 +13,7 @@ import { ConfirmDialog, ConfirmDialogData } from './components/confirm-dialog/co
 import { HistoryTab } from './components/history-tab/history-tab';
 import { QuickLogSheet } from './components/quick-log-sheet/quick-log-sheet';
 import { SettingsTab } from './components/settings-tab/settings-tab';
+import { ToastBanner } from './components/toast-banner/toast-banner';
 import {
   BabyConfig,
   BabyDashboardItem,
@@ -23,20 +24,15 @@ import {
 } from './models/feeding.model';
 import { FeedingPredictor } from './services/feeding-predictor';
 import { SupabaseStore } from './services/supabase';
+import { ToastStore } from './services/toast';
 import { formatDuration, MS_PER_DAY, MS_PER_HOUR } from './utils/time.utils';
 
 export type ThemeMode = 'dark' | 'night' | 'light';
 export type AppTab = 'dashboard' | 'history' | 'settings';
 
-export interface ToastState {
-  message: string;
-  onUndo?: () => Promise<void> | void;
-}
-
 const THEME_KEY = 'baby_tracker_theme';
 const ROLE_KEY = 'baby_tracker_role';
 const TICK_MS = 30_000;
-const TOAST_MS = 5_000;
 
 const THEME_META: Record<ThemeMode, string> = {
   dark: '#0B0D12',
@@ -52,17 +48,25 @@ const TAB_TITLES: Record<AppTab, string> = {
 
 @Component({
   selector: 'app-root',
-  imports: [MatIconModule, BabyCard, ConfirmDialog, QuickLogSheet, HistoryTab, SettingsTab],
+  imports: [
+    MatIconModule,
+    BabyCard,
+    ConfirmDialog,
+    QuickLogSheet,
+    HistoryTab,
+    SettingsTab,
+    ToastBanner,
+  ],
   templateUrl: './app.html',
   styleUrl: './app.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App implements OnInit, OnDestroy {
   readonly sheets = inject(SupabaseStore);
+  readonly toast = inject(ToastStore);
   private readonly predictor = inject(FeedingPredictor);
 
   private timerId?: ReturnType<typeof setInterval>;
-  private toastTimer?: ReturnType<typeof setTimeout>;
 
   private readonly onVisibility = (): void => {
     if (!document.hidden && this.sheets.isAuthenticated()) {
@@ -83,7 +87,6 @@ export class App implements OnInit, OnDestroy {
   readonly selectedVolume = signal(DEFAULT_INITIAL_VOLUME_ML);
   readonly selectedFeeder = signal('Вы');
   readonly historyFilterBabyId = signal('all');
-  readonly toast = signal<ToastState | null>(null);
 
   readonly pageTitle = computed(() =>
     !this.sheets.isAuthenticated() || this.sheets.needsOnboarding()
@@ -188,7 +191,6 @@ export class App implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     clearInterval(this.timerId);
-    clearTimeout(this.toastTimer);
     document.removeEventListener('visibilitychange', this.onVisibility);
   }
 
@@ -215,18 +217,20 @@ export class App implements OnInit, OnDestroy {
     this.activeTab.set('settings');
   }
 
-  async onSaveBabiesList(list: DraftBaby[]): Promise<void> {
+  async onSaveBabiesList(list: DraftBaby[], silent = false): Promise<void> {
     this.draftBabies.set(list);
     await this.sheets.saveBabies(list);
-    this.showToast('Малыши сохранены');
+    if (!silent) {
+      this.toast.show('Сохранено ✓');
+    }
   }
 
   async onIntervalChange(hours: number): Promise<void> {
     try {
       await this.sheets.saveFeedingInterval(hours);
-      this.showToast(`Интервал кормления: ${hours} ч`);
+      this.toast.show(`Интервал: ${String(hours).replace('.', ',')} ч`);
     } catch {
-      this.showToast('Не удалось сохранить интервал');
+      this.toast.showDanger('Не удалось сохранить интервал');
     }
   }
 
@@ -238,11 +242,9 @@ export class App implements OnInit, OnDestroy {
         this.myRole.set(event.role);
         localStorage.setItem(ROLE_KEY, event.role);
       }
-      this.showToast(
-        event.isNew ? `Приглашение отправлено: ${event.email}` : `Сохранено: ${event.role}`,
-      );
+      this.toast.show(event.isNew ? 'Приглашение отправлено ✓' : 'Роль сохранена ✓');
     } catch {
-      this.showToast('Не удалось сохранить участника. Проверьте Gmail');
+      this.toast.showDanger('Не удалось сохранить участника');
     }
   }
 
@@ -261,10 +263,14 @@ export class App implements OnInit, OnDestroy {
         const prevList = [...this.draftBabies()];
         const nextList = prevList.filter((_, i) => i !== event.index);
         event.onDeleted();
-        await this.onSaveBabiesList(nextList);
-        this.showToast(`Удалён: ${event.baby.name}`, async () => {
-          await this.onSaveBabiesList(prevList);
-          this.showToast(`Восстановлен: ${event.baby.name}`);
+        await this.onSaveBabiesList(nextList, true);
+        this.toast.show(`Удалено: ${event.baby.name}`, {
+          accentColor: event.baby.accentColor,
+          actionLabel: 'Вернуть',
+          onUndo: async () => {
+            await this.onSaveBabiesList(prevList, true);
+            this.toast.show(`Малыш возвращён ✓`, { accentColor: event.baby.accentColor });
+          },
         });
       },
     });
@@ -279,9 +285,9 @@ export class App implements OnInit, OnDestroy {
         try {
           await this.sheets.removeMember(event.email);
           event.onDeleted();
-          this.showToast('Участник убран из доступа');
+          this.toast.showDanger('Доступ закрыт');
         } catch {
-          this.showToast('Не удалось убрать участника');
+          this.toast.showDanger('Не удалось убрать участника');
         }
       },
     });
@@ -293,18 +299,23 @@ export class App implements OnInit, OnDestroy {
       message: `<strong>${record.babyName}</strong> — ${record.volumeMl} мл в ${record.timeDisplay}`,
       confirmText: 'Удалить',
       onConfirm: async () => {
+        const babyColor = this.babyColorFor(record.babyId, record.babyName);
         await this.sheets.deleteRecord(record.id);
-        this.showToast(`Удалено: ${record.babyName} (${record.volumeMl} мл)`, async () => {
-          const baby = this.sheets
-            .babies()
-            .find((b) => b.id === record.babyId || b.name === record.babyName) || {
-            id: record.babyId,
-            name: record.babyName,
-            accentColor: DEFAULT_BABY_COLOR.accentColor,
-            bgTint: DEFAULT_BABY_COLOR.bgTint,
-          };
-          await this.sheets.addFeeding(baby, new Date(record.timestamp), record.volumeMl);
-          this.showToast(`Восстановлено: ${record.babyName}`);
+        this.toast.show(`${record.babyName} · ${record.volumeMl} мл удалено`, {
+          accentColor: babyColor,
+          actionLabel: 'Вернуть',
+          onUndo: async () => {
+            const baby = this.sheets
+              .babies()
+              .find((b) => b.id === record.babyId || b.name === record.babyName) || {
+              id: record.babyId,
+              name: record.babyName,
+              accentColor: DEFAULT_BABY_COLOR.accentColor,
+              bgTint: DEFAULT_BABY_COLOR.bgTint,
+            };
+            await this.sheets.addFeeding(baby, new Date(record.timestamp), record.volumeMl);
+            this.toast.show('Запись возвращена ✓', { accentColor: babyColor });
+          },
         });
       },
     });
@@ -323,21 +334,7 @@ export class App implements OnInit, OnDestroy {
     if (vol <= 0 || this.sheets.isLoading()) return;
 
     navigator?.vibrate?.(15);
-    await this.sheets.addFeeding(item.baby, new Date(this.now()), vol);
-
-    const created = this.sheets
-      .records()
-      .find((r) => r.babyId === item.baby.id && r.volumeMl === vol);
-
-    this.showToast(
-      `${item.baby.name}: +${vol} мл`,
-      created
-        ? async () => {
-            await this.sheets.deleteRecord(created.id);
-            this.showToast(`Отменено: ${item.baby.name}`);
-          }
-        : undefined,
-    );
+    await this.logFeedingWithToast(item.baby, new Date(this.now()), vol);
   }
 
   closeQuickLog(): void {
@@ -371,35 +368,47 @@ export class App implements OnInit, OnDestroy {
     const vol = Number(this.selectedVolume()) || 0;
     if (!baby || vol <= 0) return;
 
-    await this.sheets.addFeeding(baby, this.feedingDate(), vol);
+    const date = this.feedingDate();
     this.closeQuickLog();
-    this.showToast(`${baby.name}: записано ${vol} мл`);
+    await this.logFeedingWithToast(baby, date, vol);
   }
 
   async updateRecordVolume(record: FeedingRecord, volumeMl: number): Promise<void> {
     const prev = record.volumeMl;
+    const babyColor = this.babyColorFor(record.babyId, record.babyName);
     await this.sheets.updateRecordVolume(record.id, volumeMl);
-    this.showToast(`Изменено: ${prev} → ${volumeMl} мл`, async () => {
-      await this.sheets.updateRecordVolume(record.id, prev);
-      this.showToast(`Возвращено: ${prev} мл`);
+    this.toast.show(`Объём: ${prev} → ${volumeMl} мл`, {
+      accentColor: babyColor,
+      actionLabel: 'Вернуть',
+      onUndo: async () => {
+        await this.sheets.updateRecordVolume(record.id, prev);
+        this.toast.show(`Возвращено ${prev} мл ✓`, { accentColor: babyColor });
+      },
     });
   }
 
-  showToast(message: string, onUndo?: () => Promise<void> | void): void {
-    clearTimeout(this.toastTimer);
-    this.toast.set({ message, onUndo });
-    this.toastTimer = setTimeout(() => this.dismissToast(), TOAST_MS);
+  private async logFeedingWithToast(baby: BabyConfig, date: Date, volumeMl: number): Promise<void> {
+    await this.sheets.addFeeding(baby, date, volumeMl);
+
+    const created = this.sheets
+      .records()
+      .find((r) => r.babyId === baby.id && r.volumeMl === volumeMl);
+
+    this.toast.show(`${baby.name} · +${volumeMl} мл ✓`, {
+      accentColor: baby.accentColor,
+      actionLabel: 'Отменить',
+      onUndo: created
+        ? async () => {
+            await this.sheets.deleteRecord(created.id);
+            this.toast.show('Кормление отменено', { accentColor: baby.accentColor });
+          }
+        : undefined,
+    });
   }
 
-  dismissToast(): void {
-    clearTimeout(this.toastTimer);
-    this.toast.set(null);
-  }
-
-  async triggerToastUndo(): Promise<void> {
-    const current = this.toast();
-    this.dismissToast();
-    await current?.onUndo?.();
+  private babyColorFor(babyId: string, babyName?: string): string {
+    const found = this.sheets.babies().find((b) => b.id === babyId || b.name === babyName);
+    return found?.accentColor || '#8E8E93';
   }
 
   private applyTheme(mode: ThemeMode): void {

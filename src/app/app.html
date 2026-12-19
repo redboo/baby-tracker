@@ -61,7 +61,7 @@
           (saveMember)="onSaveMember($event)"
           (requestDeleteMember)="askRemoveMember($event)"
           (logout)="sheets.logout()"
-          (notify)="showToast($event)"
+          (notify)="toast.show($event)"
         />
       } @else if (activeTab() === 'dashboard') {
         <div class="cards">
@@ -163,17 +163,6 @@
     />
   }
 
-  <!-- Всплывающее оповещение (Toast) -->
-  @if (toast(); as t) {
-    <div class="toast-banner" role="status" aria-live="polite">
-      <span class="toast-text num">{{ t.message }}</span>
-
-      <div class="toast-actions">
-        @if (t.onUndo) {
-          <button type="button" class="toast-undo" (click)="triggerToastUndo()">Отменить</button>
-        }
-        <button type="button" class="toast-ok" (click)="dismissToast()">ОК</button>
-      </div>
-    </div>
-  }
+  <!-- Плавающая капсула уведомлений -->
+  <app-toast-banner />
 </div>

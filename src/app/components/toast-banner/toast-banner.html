@@ -1,0 +1,32 @@
+@if (store.current(); as t) {
+  @for (item of [t]; track item.id) {
+    <div
+      class="toast-pill"
+      role="status"
+      aria-live="polite"
+      [class.dragging]="isDragging()"
+      [style.--toast-accent]="item.accentColor"
+      [style.transform]="
+        'translate(calc(-50% + ' + dragOffset().x + 'px), ' + dragOffset().y + 'px)'
+      "
+      (pointerdown)="onPointerDown($event)"
+      (pointermove)="onPointerMove($event)"
+      (pointerup)="onPointerUp()"
+      (pointercancel)="onPointerUp()"
+    >
+      <span class="toast-msg num">{{ item.message }}</span>
+
+      @if (item.onUndo) {
+        <button type="button" class="toast-undo" (click)="store.triggerUndo()">
+          {{ item.actionLabel }}
+        </button>
+      }
+
+      <span
+        class="toast-progress"
+        [style.animation-duration.ms]="item.durationMs"
+        [style.animation-play-state]="store.isPaused() ? 'paused' : 'running'"
+      ></span>
+    </div>
+  }
+}

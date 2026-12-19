@@ -1,0 +1,98 @@
+.toast-pill {
+  position: fixed;
+  left: 50%;
+  bottom: calc(88px + env(safe-area-inset-bottom));
+  width: fit-content;
+  max-width: min(398px, calc(100% - 32px));
+  padding: 13px 18px;
+  border-radius: 999px;
+  background: #f5f7fa;
+  color: #0f172a;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  z-index: 30;
+  transition: transform 0.22s cubic-bezier(0.2, 0.9, 0.3, 1);
+  animation: toast-pop 0.22s cubic-bezier(0.2, 0.9, 0.3, 1);
+
+  &.dragging {
+    transition: none;
+  }
+}
+
+.toast-msg {
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.toast-undo {
+  border: 0;
+  background: transparent;
+  color: var(--toast-accent);
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 700;
+  padding: 2px 4px;
+  cursor: pointer;
+  flex: none;
+}
+
+.toast-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--toast-accent);
+  transform-origin: left center;
+  animation: toast-countdown linear forwards;
+}
+
+:host-context([data-theme='light']) .toast-pill {
+  background: #1c1b18;
+  color: #f8fafc;
+}
+
+:host-context([data-theme='night']) .toast-pill {
+  background: #1a0606;
+  color: #ff5a45;
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.8),
+    inset 0 0 0 1px rgba(255, 90, 69, 0.3);
+
+  .toast-undo {
+    color: #ffa51f;
+  }
+
+  .toast-progress {
+    background: #ff5a45;
+  }
+}
+
+@keyframes toast-pop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 14px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+@keyframes toast-countdown {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
