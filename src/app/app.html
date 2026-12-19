@@ -27,7 +27,9 @@
   }
 
   <!-- ЭКРАН 1: Вход -->
-  @if (!sheets.isAuthenticated()) {
+  @if (!sheets.isAuthReady()) {
+    <main class="center-screen"></main>
+  } @else if (!sheets.isAuthenticated()) {
     <main class="center-screen">
       <div class="hero-card panel-card">
         <div class="hero-badge">

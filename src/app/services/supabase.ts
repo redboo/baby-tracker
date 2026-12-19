@@ -17,6 +17,7 @@ const RECORDS_LIMIT = 200;
 export class SupabaseStore {
   private client: SupabaseClient | null = null;
   private channel: RealtimeChannel | null = null;
+  private signInTask: Promise<void> | null = null;
 
   readonly currentUser = signal<User | null>(null);
   readonly familyId = signal<string | null>(null);
@@ -24,6 +25,7 @@ export class SupabaseStore {
   readonly babies = signal<BabyConfig[]>([]);
   readonly records = signal<FeedingRecord[]>([]);
   readonly members = signal<FamilyMember[]>([]);
+  readonly isAuthReady = signal<boolean>(false);
   readonly isLoading = signal<boolean>(false);
   readonly error = signal<string | null>(null);
 
@@ -40,7 +42,11 @@ export class SupabaseStore {
     if (!this.client) {
       const { createClient } = await import('@supabase/supabase-js');
       this.client = createClient(environment.supabaseUrl, environment.supabaseAnonKey, {
-        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+        auth: {
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: true,
+        },
       });
     }
     return this.client;
@@ -60,17 +66,44 @@ export class SupabaseStore {
   }
 
   private async initAuth(): Promise<void> {
-    const supabase = await this.db();
-    const { data } = await supabase.auth.getSession();
-    if (data.session?.user) await this.onSignIn(data.session.user);
+    try {
+      const supabase = await this.db();
 
-    supabase.auth.onAuthStateChange(async (event, session) => {
-      if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && session?.user) {
-        if (this.currentUser()?.id !== session.user.id) await this.onSignIn(session.user);
-      } else if (event === 'SIGNED_OUT') {
-        this.resetState();
+      // КРИТИЧНО: никогда не делаем await запросов к БД внутри коллбэка onAuthStateChange,
+      // иначе @supabase/supabase-js ловит deadlock на Navigator LockManager при рефреше токена.
+      supabase.auth.onAuthStateChange((event, session) => {
+        if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && session?.user) {
+          const user = session.user;
+          setTimeout(() => void this.handleUserSession(user), 0);
+        } else if (event === 'SIGNED_OUT') {
+          this.resetState();
+        }
+      });
+
+      const { data } = await supabase.auth.getSession();
+      if (data.session?.user) {
+        await this.handleUserSession(data.session.user);
       }
+    } finally {
+      this.isAuthReady.set(true);
+    }
+  }
+
+  private async handleUserSession(user: User): Promise<void> {
+    if (this.currentUser()?.id === user.id && this.familyId()) {
+      this.currentUser.set(user);
+      return;
+    }
+
+    if (this.signInTask) {
+      return this.signInTask;
+    }
+
+    this.signInTask = this.onSignIn(user).finally(() => {
+      this.signInTask = null;
     });
+
+    return this.signInTask;
   }
 
   private resetState(): void {
