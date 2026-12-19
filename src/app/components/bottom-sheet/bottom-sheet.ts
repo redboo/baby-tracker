@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
 
-const SWIPE_CLOSE_PX = 64;
+const SWIPE_CLOSE_PX = 85;
+const QUICK_FLICK_PX = 36;
+const QUICK_FLICK_VELOCITY = 0.45;
 
 @Component({
   selector: 'app-bottom-sheet',
@@ -18,31 +20,81 @@ export class BottomSheet {
   readonly closeSheet = output<void>();
 
   private startY = 0;
-  private dragging = false;
+  private startTime = 0;
+  private tracking = false;
 
   readonly dragY = signal(0);
   readonly isDragging = signal(false);
 
-  onHandleDown(event: PointerEvent): void {
-    (event.currentTarget as HTMLElement)?.setPointerCapture?.(event.pointerId);
-    this.startY = event.clientY;
-    this.dragging = true;
+  // Нативный жест для смартфонов (iOS / Android) с блокировкой rubber-band скролла
+  onTouchStart(event: TouchEvent): void {
+    if (event.touches.length !== 1) return;
+    if (!this.canStartDrag(event.target as HTMLElement, event.currentTarget as HTMLElement)) return;
+
+    this.startY = event.touches[0].clientY;
+    this.startTime = Date.now();
+    this.tracking = true;
     this.isDragging.set(true);
   }
 
-  onHandleMove(event: PointerEvent): void {
-    if (!this.dragging) return;
-    this.dragY.set(Math.max(0, event.clientY - this.startY));
+  onTouchMove(event: TouchEvent): void {
+    if (!this.tracking || event.touches.length !== 1) return;
+    const dy = event.touches[0].clientY - this.startY;
+
+    if (dy > 0) {
+      this.dragY.set(dy);
+      if (event.cancelable) event.preventDefault();
+    } else {
+      this.dragY.set(0);
+    }
   }
 
-  onHandleUp(): void {
-    if (!this.dragging) return;
+  onTouchEnd(): void {
+    if (!this.tracking) return;
+    this.finishDrag();
+  }
+
+  // Перетаскивание мышью на компьютере
+  onMouseDown(event: MouseEvent): void {
+    if (event.button !== 0) return;
+    if (!this.canStartDrag(event.target as HTMLElement, event.currentTarget as HTMLElement)) return;
+
+    this.startY = event.clientY;
+    this.startTime = Date.now();
+    this.tracking = true;
+    this.isDragging.set(true);
+
+    const onMove = (e: MouseEvent) => {
+      if (!this.tracking) return;
+      this.dragY.set(Math.max(0, e.clientY - this.startY));
+    };
+
+    const onUp = () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+      if (this.tracking) this.finishDrag();
+    };
+
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+  }
+
+  private canStartDrag(target: HTMLElement, container: HTMLElement): boolean {
+    if (target.closest('button, input, select, textarea, a')) return false;
+    const body = container.querySelector('.sheet-body');
+    return !body || body.scrollTop <= 0;
+  }
+
+  private finishDrag(): void {
     const offset = this.dragY();
-    this.dragging = false;
+    const elapsed = Math.max(1, Date.now() - this.startTime);
+    const velocity = offset / elapsed;
+
+    this.tracking = false;
     this.isDragging.set(false);
     this.dragY.set(0);
 
-    if (offset > SWIPE_CLOSE_PX) {
+    if (offset > SWIPE_CLOSE_PX || (offset > QUICK_FLICK_PX && velocity > QUICK_FLICK_VELOCITY)) {
       this.closeSheet.emit();
     }
   }

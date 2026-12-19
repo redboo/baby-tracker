@@ -152,40 +152,36 @@
       </nav>
     }
   }
-
-  <!-- Шторка быстрого ввода -->
-  @defer (when !!selectedBaby()) {
-    @if (selectedBaby(); as baby) {
-      <app-quick-log-sheet
-        [baby]="baby"
-        [feedingTimeFormatted]="feedingTimeFormatted()"
-        [isCustomTime]="!!customFeedingDate()"
-        [selectedVolume]="selectedVolume()"
-        [smartPresets]="smartVolumePresets()"
-        [feederRoles]="availableFeeders()"
-        [selectedFeeder]="selectedFeeder()"
-        [isLoading]="sheets.isLoading()"
-        (closeSheet)="closeQuickLog()"
-        (timeChange)="setCustomTime($event)"
-        (resetTime)="customFeedingDate.set(null)"
-        (volumeChange)="selectedVolume.set($event)"
-        (feederChange)="selectedFeeder.set($event)"
-        (submitFeeding)="submitFeeding()"
-      />
-    }
-  }
-
-  <!-- Единый диалог подтверждения -->
-  @defer (when !!confirmDialog()) {
-    @if (confirmDialog(); as dialog) {
-      <app-confirm-dialog
-        [data]="dialog"
-        (confirm)="runConfirmDialog()"
-        (cancel)="confirmDialog.set(null)"
-      />
-    }
-  }
-
-  <!-- Плавающая капсула уведомлений -->
-  <app-toast-banner />
 </div>
+
+<!-- Шторка быстрого ввода -->
+@defer (when !!quickLogTarget()) {
+  @if (quickLogTarget(); as target) {
+    <app-quick-log-sheet
+      [baby]="target.baby"
+      [babyRecords]="target.records"
+      [intervalHours]="sheets.feedingIntervalHours()"
+      [members]="sheets.members()"
+      [myRole]="myRole()"
+      [initialVolume]="target.initialVolume"
+      [now]="now()"
+      [isLoading]="sheets.isLoading()"
+      (closeSheet)="quickLogTarget.set(null)"
+      (submitFeeding)="onQuickLogSubmit($event)"
+    />
+  }
+}
+
+<!-- Единый диалог подтверждения -->
+@defer (when !!confirmDialog()) {
+  @if (confirmDialog(); as dialog) {
+    <app-confirm-dialog
+      [data]="dialog"
+      (confirm)="runConfirmDialog()"
+      (cancel)="confirmDialog.set(null)"
+    />
+  }
+}
+
+<!-- Плавающая капсула уведомлений -->
+<app-toast-banner />

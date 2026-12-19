@@ -59,6 +59,7 @@ const TAB_TITLES: Record<AppTab, string> = {
 export class App implements OnInit, OnDestroy {
   readonly sheets = inject(SupabaseStore);
   readonly toast = inject(ToastStore);
+  readonly theme = inject(ThemeService);
   private readonly predictor = inject(FeedingPredictor);
 
   private timerId?: ReturnType<typeof setInterval>;
@@ -74,14 +75,13 @@ export class App implements OnInit, OnDestroy {
   readonly myRole = signal(localStorage.getItem(ROLE_KEY) || 'Папа');
   readonly activeTab = signal<AppTab>('dashboard');
 
-  readonly theme = inject(ThemeService);
-
   readonly draftBabies = signal<DraftBaby[]>([]);
-  readonly selectedBaby = signal<BabyConfig | null>(null);
+  readonly quickLogTarget = signal<{
+    baby: BabyConfig;
+    records: FeedingRecord[];
+    initialVolume: number;
+  } | null>(null);
   readonly confirmDialog = signal<ConfirmDialogData | null>(null);
-  readonly customFeedingDate = signal<Date | null>(null);
-  readonly selectedVolume = signal(DEFAULT_INITIAL_VOLUME_ML);
-  readonly selectedFeeder = signal('Вы');
   readonly historyFilterBabyId = signal('all');
 
   readonly pageTitle = computed(() =>
@@ -89,34 +89,6 @@ export class App implements OnInit, OnDestroy {
       ? TAB_TITLES.dashboard
       : TAB_TITLES[this.activeTab()],
   );
-
-  readonly feedingDate = computed(() => this.customFeedingDate() ?? new Date(this.now()));
-
-  readonly feedingTimeFormatted = computed(() =>
-    this.feedingDate().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }),
-  );
-
-  readonly smartVolumePresets = computed<number[]>(() => {
-    const baby = this.selectedBaby();
-    if (!baby) return [30, 60, 90, 120, 150];
-
-    return this.predictor.predict(
-      baby,
-      this.recordsForBaby(baby),
-      this.feedingDate().getTime(),
-      this.sheets.feedingIntervalHours(),
-    ).presets;
-  });
-
-  readonly availableFeeders = computed<string[]>(() => {
-    const members = this.sheets.members();
-    if (members.length > 0) {
-      return [...new Set(members.map((m) => (m.isCurrentUser ? 'Вы' : m.role)))];
-    }
-    const mine = this.myRole();
-    const other = mine === 'Папа' ? 'Мама' : mine === 'Мама' ? 'Папа' : 'Родитель';
-    return ['Вы', other, 'Бабушка'];
-  });
 
   readonly dashboardItems = computed<BabyDashboardItem[]>(() => {
     const currentNow = this.now();
@@ -255,7 +227,7 @@ export class App implements OnInit, OnDestroy {
           actionLabel: 'Вернуть',
           onUndo: async () => {
             await this.onSaveBabiesList(prevList, true);
-            this.toast.show(`Малыш возвращён ✓`, { accentColor: event.baby.accentColor });
+            this.toast.show('Малыш возвращён ✓', { accentColor: event.baby.accentColor });
           },
         });
       },
@@ -308,11 +280,17 @@ export class App implements OnInit, OnDestroy {
   }
 
   openQuickLog(baby: BabyConfig): void {
-    this.selectedBaby.set(baby);
-    this.customFeedingDate.set(null);
-    this.selectedFeeder.set('Вы');
     const item = this.dashboardItems().find((i) => i.baby.id === baby.id);
-    this.selectedVolume.set(item?.quickVolumeMl ?? DEFAULT_INITIAL_VOLUME_ML);
+    this.quickLogTarget.set({
+      baby,
+      records: this.recordsForBaby(baby),
+      initialVolume: item?.quickVolumeMl ?? DEFAULT_INITIAL_VOLUME_ML,
+    });
+  }
+
+  async onQuickLogSubmit(event: { baby: BabyConfig; date: Date; volumeMl: number }): Promise<void> {
+    this.quickLogTarget.set(null);
+    await this.logFeedingWithToast(event.baby, event.date, event.volumeMl);
   }
 
   async quickLogBaby(item: BabyDashboardItem): Promise<void> {
@@ -322,43 +300,6 @@ export class App implements OnInit, OnDestroy {
     navigator?.vibrate?.(15);
     await this.logFeedingWithToast(item.baby, new Date(this.now()), vol);
   }
-
-  closeQuickLog(): void {
-    this.selectedBaby.set(null);
-    this.customFeedingDate.set(null);
-  }
-
-  setCustomTime(hhmm: string): void {
-    const [hours, minutes] = hhmm.split(':').map(Number);
-    if (Number.isNaN(hours) || Number.isNaN(minutes)) return;
-
-    const d = new Date(this.now());
-    d.setHours(hours, minutes, 0, 0);
-    if (d.getTime() - this.now() > MS_PER_HOUR) d.setDate(d.getDate() - 1);
-    this.customFeedingDate.set(d);
-
-    const baby = this.selectedBaby();
-    if (baby) {
-      const { recommendedMl } = this.predictor.predict(
-        baby,
-        this.recordsForBaby(baby),
-        d.getTime(),
-        this.sheets.feedingIntervalHours(),
-      );
-      this.selectedVolume.set(recommendedMl);
-    }
-  }
-
-  async submitFeeding(): Promise<void> {
-    const baby = this.selectedBaby();
-    const vol = Number(this.selectedVolume()) || 0;
-    if (!baby || vol <= 0) return;
-
-    const date = this.feedingDate();
-    this.closeQuickLog();
-    await this.logFeedingWithToast(baby, date, vol);
-  }
-
   async updateRecordVolume(record: FeedingRecord, volumeMl: number): Promise<void> {
     const prev = record.volumeMl;
     const babyColor = this.babyColorFor(record.babyId, record.babyName);

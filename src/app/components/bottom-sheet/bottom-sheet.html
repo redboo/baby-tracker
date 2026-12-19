@@ -8,15 +8,14 @@
     [class.dragging]="isDragging()"
     [style.--sheet-accent]="accentColor()"
     [style.transform]="dragY() > 0 ? 'translateY(' + dragY() + 'px)' : null"
+    (touchstart)="onTouchStart($event)"
+    (touchmove)="onTouchMove($event)"
+    (touchend)="onTouchEnd()"
+    (touchcancel)="onTouchEnd()"
+    (mousedown)="onMouseDown($event)"
     (click)="$event.stopPropagation()"
   >
-    <div
-      class="sheet-handle-zone"
-      (pointerdown)="onHandleDown($event)"
-      (pointermove)="onHandleMove($event)"
-      (pointerup)="onHandleUp()"
-      (pointercancel)="onHandleUp()"
-    >
+    <div class="sheet-handle-zone">
       <span class="sheet-grabber"></span>
     </div>
 

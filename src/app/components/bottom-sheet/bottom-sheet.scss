@@ -16,7 +16,7 @@
 .bottom-sheet {
   position: relative;
   width: 100%;
-  max-width: 430px;
+  max-width: 480px;
   max-height: 90dvh;
   background: var(--surface);
   color: var(--text);
@@ -27,6 +27,7 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  touch-action: none;
   transition: transform 0.32s cubic-bezier(0.32, 0.72, 0, 1);
   animation: sheet-rise 0.32s cubic-bezier(0.32, 0.72, 0, 1);
 
@@ -35,11 +36,11 @@
   }
 
   &.has-accent {
-    border-top-color: color-mix(in srgb, var(--sheet-accent) 45%, var(--line));
+    border-top: 4px solid var(--sheet-accent);
     background:
       radial-gradient(
-        110% 55% at 50% 0%,
-        color-mix(in srgb, var(--sheet-accent) 16%, transparent) 0%,
+        90% 35% at 50% 0%,
+        color-mix(in srgb, var(--sheet-accent) 10%, transparent) 0%,
         transparent 100%
       ),
       var(--surface);
@@ -83,6 +84,7 @@
 
 .sheet-body {
   overflow-y: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   gap: 16px;

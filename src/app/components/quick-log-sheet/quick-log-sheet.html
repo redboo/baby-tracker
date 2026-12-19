@@ -1,18 +1,10 @@
 @let b = baby();
-<div class="sheet-backdrop" (click)="closeSheet.emit()">
-  <div
-    class="bottom-sheet"
-    [class.dragging]="isDragging()"
-    [style.--c]="b.accentColor"
-    [style.transform]="dragOffsetY() > 0 ? 'translateY(' + dragOffsetY() + 'px)' : null"
-    (touchstart)="onTouchStart($event)"
-    (touchmove)="onTouchMove($event)"
-    (touchend)="onTouchEnd()"
-    (touchcancel)="onTouchEnd()"
-    (click)="$event.stopPropagation()"
-  >
-    <div class="sheet-handle"></div>
-
+<app-bottom-sheet
+  [accentColor]="b.accentColor"
+  [ariaLabel]="'Запись кормления: ' + b.name"
+  (closeSheet)="closeSheet.emit()"
+>
+  <div class="quick-log-content" [style.--c]="b.accentColor">
     <div class="sheet-header">
       <div class="baby-title">
         <span class="dot"></span>
@@ -33,13 +25,18 @@
       <div class="volume-display" (click)="startManualEdit()">
         @if (isEditingManual()) {
           <input
+            #volumeInput
             type="number"
             inputmode="numeric"
+            min="5"
+            max="500"
+            step="5"
             class="volume-input num"
             [ngModel]="selectedVolume()"
             (blur)="finishManualEdit($any($event.target).value)"
             (keydown.enter)="finishManualEdit($any($event.target).value)"
-            autofocus
+            (keydown.escape)="isEditingManual.set(false)"
+            aria-label="Объём в миллилитрах"
           />
         } @else {
           <span class="volume-number num">{{ selectedVolume() }}</span>
@@ -59,7 +56,7 @@
           type="button"
           class="preset-chip num"
           [class.active]="selectedVolume() === vol"
-          (click)="volumeChange.emit(vol)"
+          (click)="selectPreset(vol)"
         >
           {{ vol }}
         </button>
@@ -71,8 +68,8 @@
       <span class="row-label">Время кормления</span>
 
       <div class="time-controls">
-        @if (isCustomTime()) {
-          <button type="button" class="now-btn" (click)="resetTime.emit()">Сейчас</button>
+        @if (customDate()) {
+          <button type="button" class="now-btn" (click)="resetToNow()">Сейчас</button>
         }
 
         <div class="time-picker-btn">
@@ -81,15 +78,15 @@
             type="time"
             class="time-input num"
             [value]="feedingTimeFormatted()"
-            (input)="timeChange.emit(timeInput.value)"
-            (change)="timeChange.emit(timeInput.value)"
+            (input)="setCustomTime(timeInput.value)"
+            (change)="setCustomTime(timeInput.value)"
           />
           <mat-icon (click)="timeInput.showPicker()">schedule</mat-icon>
         </div>
       </div>
     </div>
 
-    <!-- Кто кормил (чистые роли без кружков) -->
+    <!-- Кто кормил -->
     <div class="feeder-section">
       <span class="row-label">Кто кормил</span>
       <div class="feeder-pills">
@@ -98,7 +95,7 @@
             type="button"
             class="feeder-chip"
             [class.active]="selectedFeeder() === role"
-            (click)="feederChange.emit(role)"
+            (click)="selectedFeeder.set(role)"
           >
             {{ role }}
           </button>
@@ -106,13 +103,8 @@
       </div>
     </div>
 
-    <button
-      type="button"
-      class="submit-btn"
-      (click)="submitFeeding.emit()"
-      [disabled]="isLoading()"
-    >
+    <button type="button" class="submit-btn" (click)="onSubmit()" [disabled]="isLoading()">
       Записать кормление
     </button>
   </div>
-</div>
+</app-bottom-sheet>
