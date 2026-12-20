@@ -142,8 +142,7 @@ export class SupabaseStore {
         let fId = localStorage.getItem(cacheKey);
 
         if (!fId) {
-          const supabase = this.client;
-          const { data, error } = await supabase.rpc('get_or_create_family');
+          const { data, error } = await this.client.rpc('get_or_create_family');
           if (error || !data) throw error || new Error('Не удалось получить ID семьи');
           fId = String(data);
           localStorage.setItem(cacheKey, fId);
@@ -189,8 +188,10 @@ export class SupabaseStore {
     const fId = this.familyId();
     if (!fId) return;
 
-    const query = await this.from('families');
-    const { data } = await query.select('feeding_interval_hours').eq('id', fId).single();
+    const { data } = await this.from('families')
+      .select('feeding_interval_hours')
+      .eq('id', fId)
+      .single();
 
     if (data?.feeding_interval_hours) {
       this.feedingIntervalHours.set(Number(data.feeding_interval_hours));
@@ -204,8 +205,9 @@ export class SupabaseStore {
     const prev = this.feedingIntervalHours();
     this.feedingIntervalHours.set(hours);
 
-    const query = await this.from('families');
-    const { error } = await query.update({ feeding_interval_hours: hours }).eq('id', fId);
+    const { error } = await this.from('families')
+      .update({ feeding_interval_hours: hours })
+      .eq('id', fId);
 
     if (error) {
       this.feedingIntervalHours.set(prev);
@@ -220,8 +222,7 @@ export class SupabaseStore {
     const fId = this.familyId();
     if (!fId) return;
 
-    const query = await this.from('babies');
-    const { data, error } = await query
+    const { data, error } = await this.from('babies')
       .select('id, name, accent_color, bg_tint, birth_date, weight_grams')
       .eq('family_id', fId)
       .order('sort_order', { ascending: true });
@@ -262,19 +263,20 @@ export class SupabaseStore {
         .filter((id) => !keptIds.has(id));
 
       if (removedIds.length > 0) {
-        const delQuery = await this.from('babies');
-        const { error } = await delQuery.delete().eq('family_id', fId).in('id', removedIds);
+        const { error } = await this.from('babies')
+          .delete()
+          .eq('family_id', fId)
+          .in('id', removedIds);
         if (error) throw error;
       }
 
       if (rows.length > 0) {
-        const upsertQuery = await this.from('babies');
-        const { error } = await upsertQuery.upsert(rows, { onConflict: 'id' });
+        const { error } = await this.from('babies').upsert(rows, { onConflict: 'id' });
         if (error) throw error;
       }
 
       await this.loadBabies();
-      void this.broadcastChange('feedings');
+      void this.broadcastChange('babies');
     });
   }
 
@@ -282,8 +284,9 @@ export class SupabaseStore {
     const fId = this.familyId();
     if (!fId) return;
 
-    const query = await this.from('family_members');
-    const { data, error } = await query.select('email, role').eq('family_id', fId);
+    const { data, error } = await this.from('family_members')
+      .select('email, role')
+      .eq('family_id', fId);
     if (error) return;
 
     const me = this.normalizedUserEmail();
@@ -321,14 +324,14 @@ export class SupabaseStore {
     const cleanEmail = email.trim().toLowerCase();
     if (!fId || !cleanEmail) return;
 
-    const query = await this.from('family_members');
-    const { error } = await query.upsert(
+    const { error } = await this.from('family_members').upsert(
       { family_id: fId, email: cleanEmail, role: role.trim() || 'Близкий' },
       { onConflict: 'family_id,email' },
     );
 
     if (error) throw error;
     await this.loadMembers();
+    void this.broadcastChange('members');
   }
 
   async removeMember(email: string): Promise<void> {
@@ -336,19 +339,21 @@ export class SupabaseStore {
     const cleanEmail = email.trim().toLowerCase();
     if (!fId || !cleanEmail) return;
 
-    const query = await this.from('family_members');
-    const { error } = await query.delete().eq('family_id', fId).eq('email', cleanEmail);
+    const { error } = await this.from('family_members')
+      .delete()
+      .eq('family_id', fId)
+      .eq('email', cleanEmail);
 
     if (error) throw error;
     await this.loadMembers();
+    void this.broadcastChange('members');
   }
 
   async loadRecords(): Promise<void> {
     const fId = this.familyId();
     if (!fId) return;
 
-    const query = await this.from('feedings');
-    const { data, error } = await query
+    const { data, error } = await this.from('feedings')
       .select('id, baby_id, baby_name, volume_ml, fed_at, created_by_email')
       .eq('family_id', fId)
       .order('fed_at', { ascending: false })
@@ -363,8 +368,7 @@ export class SupabaseStore {
     if (!fId) return;
 
     await this.withLoading(async () => {
-      const query = await this.from('feedings');
-      const { error } = await query.insert({
+      const { error } = await this.from('feedings').insert({
         family_id: fId,
         baby_id: baby.id,
         baby_name: baby.name,
@@ -380,8 +384,7 @@ export class SupabaseStore {
 
   async deleteRecord(id: string): Promise<void> {
     await this.withLoading(async () => {
-      const query = await this.from('feedings');
-      const { error } = await query.delete().eq('id', id);
+      const { error } = await this.from('feedings').delete().eq('id', id);
       if (error) throw error;
       await this.loadRecords();
       void this.broadcastChange('feedings');
@@ -389,8 +392,9 @@ export class SupabaseStore {
   }
 
   async updateRecordVolume(recordId: string, volumeMl: number): Promise<void> {
-    const query = await this.from('feedings');
-    const { error } = await query.update({ volume_ml: volumeMl }).eq('id', recordId);
+    const { error } = await this.from('feedings')
+      .update({ volume_ml: volumeMl })
+      .eq('id', recordId);
 
     if (error) {
       this.error.set('Не удалось обновить объём');
@@ -454,7 +458,9 @@ export class SupabaseStore {
     }
   }
 
-  private async broadcastChange(topic: 'feedings' | 'babies' | 'settings'): Promise<void> {
+  private async broadcastChange(
+    topic: 'feedings' | 'babies' | 'settings' | 'members',
+  ): Promise<void> {
     if (!this.channel) return;
     await this.channel.send({
       type: 'broadcast',
@@ -464,19 +470,19 @@ export class SupabaseStore {
   }
 
   private async subscribeRealtime(fId: string): Promise<void> {
-    if (this.channel && this.client) {
+    if (this.channel) {
       await this.client.removeChannel(this.channel);
       this.channel = null;
     }
 
-    const supabase = this.client;
-    this.channel = supabase
+    this.channel = this.client
       .channel(`family-${fId}`, { config: { broadcast: { self: false } } })
       .on('broadcast', { event: 'sync' }, ({ payload }) => {
         const topic = payload?.['topic'];
         if (topic === 'feedings') void this.loadRecords();
         else if (topic === 'babies') void this.loadBabies();
         else if (topic === 'settings') void this.loadFamilySettings();
+        else if (topic === 'members') void this.loadMembers();
       })
       .subscribe((status) => {
         if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
