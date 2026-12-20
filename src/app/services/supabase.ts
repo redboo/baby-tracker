@@ -1,5 +1,10 @@
 import { computed, Injectable, signal } from '@angular/core';
-import type { RealtimeChannel, SupabaseClient, User } from '@supabase/supabase-js';
+import {
+  createClient,
+  type RealtimeChannel,
+  type SupabaseClient,
+  type User,
+} from '@supabase/supabase-js';
 import { environment } from '../../environments/environment';
 import {
   BABY_PALETTE,
@@ -14,11 +19,13 @@ const MAX_BABIES = 5;
 const RECORDS_LIMIT = 200;
 const BABIES_COUNT_KEY = 'baby_tracker_babies_count';
 const SYNC_COOLDOWN_MS = 10_000;
+const REALTIME_DELAY_MS = 2_500;
 
 @Injectable({ providedIn: 'root' })
 export class SupabaseStore {
   private client: SupabaseClient | null = null;
   private channel: RealtimeChannel | null = null;
+  private realtimeTimer?: ReturnType<typeof setTimeout>;
   private signInTask: Promise<void> | null = null;
   private lastSyncAt = 0;
 
@@ -49,7 +56,6 @@ export class SupabaseStore {
 
   private async db(): Promise<SupabaseClient> {
     if (!this.client) {
-      const { createClient } = await import('@supabase/supabase-js');
       this.client = createClient(environment.supabaseUrl, environment.supabaseAnonKey, {
         auth: {
           persistSession: true,
@@ -114,9 +120,11 @@ export class SupabaseStore {
   }
 
   private resetState(): void {
+    clearTimeout(this.realtimeTimer);
     this.currentUser.set(null);
     this.familyId.set(null);
     this.lastSyncAt = 0;
+    this.hasLoadedOnce.set(false);
     this.feedingIntervalHours.set(DEFAULT_FEEDING_INTERVAL_HOURS);
     this.babies.set([]);
     this.records.set([]);
@@ -162,7 +170,7 @@ export class SupabaseStore {
 
         this.familyId.set(fId);
         await this.syncAll(true);
-        await this.subscribeRealtime(fId);
+        this.scheduleRealtime(fId);
       } catch (err: unknown) {
         localStorage.removeItem(`baby_tracker_family_${user.id}`);
         const msg = err instanceof Error ? err.message : 'неизвестная ошибка';
@@ -171,6 +179,15 @@ export class SupabaseStore {
         this.hasLoadedOnce.set(true);
       }
     });
+  }
+
+  private scheduleRealtime(fId: string): void {
+    clearTimeout(this.realtimeTimer);
+    this.realtimeTimer = setTimeout(() => {
+      if (this.familyId() === fId) {
+        void this.subscribeRealtime(fId);
+      }
+    }, REALTIME_DELAY_MS);
   }
 
   async syncAll(force = false): Promise<void> {
