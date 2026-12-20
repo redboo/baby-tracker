@@ -34,8 +34,13 @@ export class SupabaseStore {
   readonly error = signal<string | null>(null);
 
   readonly isAuthenticated = computed(() => !!this.currentUser());
+  readonly hasLoadedOnce = signal<boolean>(false);
   readonly needsOnboarding = computed(
-    () => this.isAuthenticated() && !this.isLoading() && this.babies().length === 0,
+    () =>
+      this.isAuthenticated() &&
+      this.hasLoadedOnce() &&
+      !this.isLoading() &&
+      this.babies().length === 0,
   );
 
   constructor() {
@@ -79,6 +84,7 @@ export class SupabaseStore {
           session?.user
         ) {
           const user = session.user;
+          this.currentUser.set(user);
           setTimeout(() => void this.handleUserSession(user), 0);
         } else if (event === 'SIGNED_OUT') {
           this.resetState();
@@ -153,6 +159,8 @@ export class SupabaseStore {
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : 'неизвестная ошибка';
         this.error.set(`Ошибка подключения к базе: ${msg}`);
+      } finally {
+        this.hasLoadedOnce.set(true);
       }
     });
   }

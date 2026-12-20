@@ -36,7 +36,7 @@
   <!-- ЭКРАН 1: Вход и скелетон загрузки -->
   @if (
     !sheets.isAuthReady() ||
-    (sheets.isAuthenticated() && sheets.isLoading() && sheets.babies().length === 0)
+    (sheets.isAuthenticated() && !sheets.hasLoadedOnce() && sheets.babies().length === 0)
   ) {
     <main class="cards" aria-hidden="true">
       @for (_ of sheets.skeletonSlots(); track $index) {
