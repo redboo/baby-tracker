@@ -1,6 +1,11 @@
 .quick-log-content {
+  --ctrl-bg: color-mix(in srgb, var(--surface-2) 88%, #000);
   display: flex;
   flex-direction: column;
+}
+
+:host-context([data-theme='light']) .quick-log-content {
+  --ctrl-bg: var(--surface-2);
 }
 
 .sheet-header {
@@ -32,13 +37,22 @@
   color: var(--c);
 }
 
+.close-btn,
+.step-btn,
+.preset-chip,
+.now-btn,
+.time-picker-btn,
+.feeder-chip {
+  background: var(--ctrl-bg);
+  border: 1px solid var(--line);
+  color: var(--text);
+  font: inherit;
+}
+
 .close-btn {
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  border: 0;
-  background: var(--surface-2);
-  color: var(--text);
   display: grid;
   place-items: center;
   cursor: pointer;
@@ -62,10 +76,6 @@
   height: 56px;
   margin-bottom: 18px;
   border-radius: 50%;
-  border: 0;
-  background: var(--surface-2);
-  color: var(--text);
-  font: inherit;
   font-size: 26px;
   font-weight: 600;
   line-height: 1;
@@ -109,7 +119,6 @@
 
 .volume-input {
   display: block;
-  padding: 0;
   color: var(--text);
   background: var(--surface-2);
   border: 2px solid var(--c);
@@ -150,10 +159,6 @@
 .preset-chip {
   height: 44px;
   border-radius: 14px;
-  border: 0;
-  background: var(--surface-2);
-  color: var(--text);
-  font: inherit;
   font-size: 15px;
   font-weight: 700;
   cursor: pointer;
@@ -163,6 +168,7 @@
 
   &.active {
     background: var(--text);
+    border-color: var(--text);
     color: var(--bg);
   }
 }
@@ -191,10 +197,7 @@
   height: 36px;
   padding: 0 12px;
   border-radius: 12px;
-  border: 0;
-  background: var(--surface-2);
   color: var(--c);
-  font: inherit;
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
@@ -210,8 +213,6 @@
   gap: 8px;
   padding: 8px 14px;
   border-radius: 14px;
-  background: var(--surface-2);
-  border: 1.5px solid transparent;
   transition: border-color 0.15s;
 
   &:focus-within {
@@ -262,16 +263,13 @@
   height: 40px;
   padding: 0 18px;
   border-radius: 999px;
-  border: 0;
-  background: var(--surface-2);
-  color: var(--text);
-  font: inherit;
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
 
   &.active {
     background: var(--text);
+    border-color: var(--text);
     color: var(--bg);
   }
 }
@@ -295,26 +293,5 @@
 
   &:disabled {
     opacity: 0.5;
-  }
-}
-.close-btn,
-.step-btn,
-.preset-chip:not(.active),
-.now-btn,
-.time-picker-btn,
-.feeder-chip:not(.active) {
-  background: color-mix(in srgb, var(--surface-2) 88%, #000);
-  border: 1px solid var(--line);
-}
-
-:host-context([data-theme='light']) {
-  .close-btn,
-  .step-btn,
-  .preset-chip:not(.active),
-  .now-btn,
-  .time-picker-btn,
-  .feeder-chip:not(.active) {
-    background: var(--surface-2);
-    border: 1px solid var(--line);
   }
 }
