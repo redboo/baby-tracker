@@ -20,6 +20,7 @@ import {
   FeedingRecord,
 } from '../../models/feeding.model';
 import { FeedingPredictor } from '../../services/feeding-predictor';
+import { ThemeService } from '../../services/theme';
 import { MS_PER_HOUR } from '../../utils/time.utils';
 import { BottomSheet } from '../bottom-sheet/bottom-sheet';
 
@@ -35,6 +36,7 @@ const MAX_VOLUME_ML = 500;
 })
 export class QuickLogSheet implements OnInit {
   private readonly predictor = inject(FeedingPredictor);
+  readonly theme = inject(ThemeService);
 
   readonly baby = input.required<BabyConfig>();
   readonly babyRecords = input<FeedingRecord[]>([]);
@@ -52,6 +54,8 @@ export class QuickLogSheet implements OnInit {
   readonly manualDraft = signal<string>('');
   readonly hasManualVolume = signal<boolean>(false);
   readonly volumeInputRef = viewChild<ElementRef<HTMLInputElement>>('volumeInput');
+
+  readonly effectiveColor = computed(() => this.theme.accentFor(this.baby().accentColor));
 
   readonly closeSheet = output<void>();
   readonly submitFeeding = output<{ baby: BabyConfig; date: Date; volumeMl: number }>();

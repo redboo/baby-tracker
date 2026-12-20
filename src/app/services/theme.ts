@@ -1,4 +1,5 @@
-import { Injectable, signal } from '@angular/core';
+import { computed, Injectable, signal } from '@angular/core';
+import { BABY_PALETTE } from '../models/feeding.model';
 
 export type ThemeMode = 'dark' | 'night' | 'light';
 
@@ -10,14 +11,29 @@ const THEME_META: Record<ThemeMode, string> = {
   light: '#F2F3F7',
 };
 
+const NIGHT_PALETTE = ['#ff3b2f', '#ffa51f', '#ff5c8a', '#ff7a1a', '#e8c547'] as const;
+
+const NIGHT_BY_ACCENT = new Map<string, string>(
+  BABY_PALETTE.map((item, idx) => [
+    item.accentColor.toLowerCase(),
+    NIGHT_PALETTE[idx % NIGHT_PALETTE.length],
+  ]),
+);
+
 const THEME_ORDER: readonly ThemeMode[] = ['dark', 'night', 'light'];
 
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
   readonly mode = signal<ThemeMode>((localStorage.getItem(THEME_KEY) as ThemeMode) || 'dark');
+  readonly isNight = computed(() => this.mode() === 'night');
 
   constructor() {
     this.apply(this.mode());
+  }
+
+  accentFor(color: string): string {
+    if (!this.isNight()) return color;
+    return NIGHT_BY_ACCENT.get(color.toLowerCase()) ?? NIGHT_PALETTE[0];
   }
 
   cycle(): void {

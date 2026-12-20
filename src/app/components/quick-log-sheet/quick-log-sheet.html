@@ -1,10 +1,11 @@
 @let b = baby();
+@let accent = effectiveColor();
 <app-bottom-sheet
-  [accentColor]="b.accentColor"
+  [accentColor]="accent"
   [ariaLabel]="'Запись кормления: ' + b.name"
   (closeSheet)="closeSheet.emit()"
 >
-  <div class="quick-log-content" [style.--c]="b.accentColor">
+  <div class="quick-log-content" [style.--c]="accent">
     <div class="sheet-header">
       <div class="baby-title">
         <span class="dot"></span>
