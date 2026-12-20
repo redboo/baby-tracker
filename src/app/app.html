@@ -34,7 +34,10 @@
   }
 
   <!-- ЭКРАН 1: Вход и скелетон загрузки -->
-  @if (!sheets.isAuthReady()) {
+  @if (
+    !sheets.isAuthReady() ||
+    (sheets.isAuthenticated() && sheets.isLoading() && sheets.babies().length === 0)
+  ) {
     <main class="cards" aria-hidden="true">
       @for (_ of sheets.skeletonSlots(); track $index) {
         <div class="skeleton-card"></div>
@@ -110,7 +113,12 @@
 </div>
 
 <!-- Плавающая нижняя навигация -->
-@if (sheets.isAuthReady() && sheets.isAuthenticated() && !sheets.needsOnboarding()) {
+@if (
+  sheets.isAuthReady() &&
+  sheets.isAuthenticated() &&
+  (!sheets.isLoading() || sheets.babies().length > 0) &&
+  !sheets.needsOnboarding()
+) {
   <nav class="tabs" aria-label="Разделы">
     <button
       type="button"
