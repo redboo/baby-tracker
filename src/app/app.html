@@ -58,7 +58,7 @@
   @else {
     <main class="content-area">
       @if (sheets.needsOnboarding() || activeTab() === 'settings') {
-        @defer (when sheets.needsOnboarding() || activeTab() === 'settings') {
+        @defer (when sheets.needsOnboarding() || activeTab() === 'settings'; prefetch on idle) {
           <app-settings-tab
             [draftBabies]="draftBabies()"
             [members]="sheets.members()"
@@ -89,7 +89,7 @@
           }
         </div>
       } @else if (activeTab() === 'history') {
-        @defer (when activeTab() === 'history') {
+        @defer (when activeTab() === 'history'; prefetch on idle) {
           <app-history-tab
             [babies]="sheets.babies()"
             [records]="records24h()"
@@ -163,7 +163,7 @@
 }
 
 <!-- Шторка быстрого ввода -->
-@defer (when !!quickLogTarget()) {
+@defer (when !!quickLogTarget(); prefetch on idle) {
   @if (quickLogTarget(); as target) {
     <app-quick-log-sheet
       [baby]="target.baby"
@@ -181,7 +181,7 @@
 }
 
 <!-- Единый диалог подтверждения -->
-@defer (when !!actions.confirmDialog()) {
+@defer (when !!actions.confirmDialog(); prefetch on idle) {
   @if (actions.confirmDialog(); as dialog) {
     <app-confirm-dialog
       [data]="dialog"
@@ -192,6 +192,6 @@
 }
 
 <!-- Плавающая капсула уведомлений -->
-@defer (when !!toast.current()) {
+@defer (when !!toast.current(); prefetch on idle) {
   <app-toast-banner />
 }
