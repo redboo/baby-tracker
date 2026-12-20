@@ -26,16 +26,19 @@
         @if (isEditingManual()) {
           <input
             #volumeInput
-            type="number"
+            type="text"
             inputmode="numeric"
-            min="5"
-            max="500"
-            step="5"
+            pattern="[0-9]*"
+            maxlength="3"
             class="volume-input num"
-            [ngModel]="selectedVolume()"
-            (blur)="finishManualEdit($any($event.target).value)"
-            (keydown.enter)="finishManualEdit($any($event.target).value)"
-            (keydown.escape)="isEditingManual.set(false)"
+            [value]="manualDraft()"
+            [placeholder]="selectedVolume()"
+            (input)="onManualInput($event)"
+            (blur)="finishManualEdit()"
+            (keydown.enter)="finishManualEdit()"
+            (keydown.escape)="cancelManualEdit($event)"
+            (keydown.arrowup)="stepManualDraft($event, 5)"
+            (keydown.arrowdown)="stepManualDraft($event, -5)"
             aria-label="Объём в миллилитрах"
           />
         } @else {

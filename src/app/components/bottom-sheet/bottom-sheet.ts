@@ -19,7 +19,7 @@ const QUICK_FLICK_VELOCITY = 0.45;
   templateUrl: './bottom-sheet.html',
   styleUrl: './bottom-sheet.scss',
   host: {
-    '(document:keydown.escape)': 'closeSheet.emit()',
+    '(document:keydown.escape)': 'onEscape($event)',
   },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -44,6 +44,11 @@ export class BottomSheet implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.hostEl.remove();
+  }
+
+  onEscape(event: Event): void {
+    if (event.defaultPrevented) return;
+    this.closeSheet.emit();
   }
 
   onTouchStart(event: TouchEvent): void {

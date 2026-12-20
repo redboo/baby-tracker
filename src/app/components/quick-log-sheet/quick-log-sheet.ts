@@ -11,7 +11,6 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import {
   BabyConfig,
@@ -29,7 +28,7 @@ const MAX_VOLUME_ML = 500;
 
 @Component({
   selector: 'app-quick-log-sheet',
-  imports: [FormsModule, MatIconModule, BottomSheet],
+  imports: [MatIconModule, BottomSheet],
   templateUrl: './quick-log-sheet.html',
   styleUrl: './quick-log-sheet.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -50,6 +49,7 @@ export class QuickLogSheet implements OnInit {
   readonly selectedVolume = signal<number>(DEFAULT_INITIAL_VOLUME_ML);
   readonly selectedFeeder = signal<string>('Вы');
   readonly isEditingManual = signal<boolean>(false);
+  readonly manualDraft = signal<string>('');
   readonly hasManualVolume = signal<boolean>(false);
   readonly volumeInputRef = viewChild<ElementRef<HTMLInputElement>>('volumeInput');
 
@@ -58,17 +58,7 @@ export class QuickLogSheet implements OnInit {
 
   constructor() {
     effect(() => {
-      const el = this.volumeInputRef()?.nativeElement;
-      if (!el) return;
-
-      requestAnimationFrame(() => {
-        el.focus();
-        try {
-          el.select();
-        } catch {
-          // iOS Safari не поддерживает select() у type="number"
-        }
-      });
+      this.volumeInputRef()?.nativeElement.focus();
     });
   }
 
@@ -150,13 +140,40 @@ export class QuickLogSheet implements OnInit {
   }
 
   startManualEdit(): void {
+    this.manualDraft.set('');
     this.isEditingManual.set(true);
   }
 
-  finishManualEdit(rawValue: string | number): void {
-    const parsed = Math.max(MIN_VOLUME_ML, Math.min(MAX_VOLUME_ML, Number(rawValue) || 60));
+  onManualInput(event: Event): void {
+    const digitsOnly = (event.target as HTMLInputElement).value.replace(/\D+/g, '').slice(0, 3);
+    (event.target as HTMLInputElement).value = digitsOnly;
+    this.manualDraft.set(digitsOnly);
+  }
+
+  stepManualDraft(event: Event, delta: number): void {
+    event.preventDefault();
+    const base = Number(this.manualDraft()) || this.selectedVolume();
+    const next = Math.max(MIN_VOLUME_ML, Math.min(MAX_VOLUME_ML, base + delta));
+    this.manualDraft.set(String(next));
+  }
+
+  finishManualEdit(): void {
+    if (!this.isEditingManual()) return;
+    const raw = this.manualDraft().trim();
+    this.isEditingManual.set(false);
+
+    if (!raw) return;
+    const parsed = Number(raw);
+    if (!parsed || Number.isNaN(parsed)) return;
+
+    const clamped = Math.max(MIN_VOLUME_ML, Math.min(MAX_VOLUME_ML, parsed));
     this.hasManualVolume.set(true);
-    this.selectedVolume.set(parsed);
+    this.selectedVolume.set(clamped);
+  }
+
+  cancelManualEdit(event?: Event): void {
+    event?.preventDefault();
+    event?.stopPropagation();
     this.isEditingManual.set(false);
   }
 

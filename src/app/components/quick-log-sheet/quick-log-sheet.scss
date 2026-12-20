@@ -128,6 +128,11 @@
     background: color-mix(in srgb, var(--c) 35%, transparent);
     color: var(--text);
   }
+
+  &::placeholder {
+    color: var(--muted);
+    opacity: 0.65;
+  }
 }
 
 .volume-unit {
