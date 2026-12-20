@@ -38,6 +38,6 @@ body {
 body:has(app-bottom-sheet) .app-shell {
   transform: scale(0.94) translateY(8px);
   border-radius: 22px;
-  overflow: hidden;
+  overflow: clip;
   filter: brightness(0.84);
 }
