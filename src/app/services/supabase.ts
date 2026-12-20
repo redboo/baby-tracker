@@ -1,10 +1,5 @@
 import { computed, Injectable, signal } from '@angular/core';
-import {
-  createClient,
-  type RealtimeChannel,
-  type SupabaseClient,
-  type User,
-} from '@supabase/supabase-js';
+import { createClient, type RealtimeChannel, type User } from '@supabase/supabase-js';
 import { environment } from '../../environments/environment';
 import {
   BABY_PALETTE,
@@ -23,7 +18,14 @@ const REALTIME_DELAY_MS = 2_500;
 
 @Injectable({ providedIn: 'root' })
 export class SupabaseStore {
-  private client: SupabaseClient | null = null;
+  private readonly client = createClient(environment.supabaseUrl, environment.supabaseAnonKey, {
+    auth: {
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: true,
+    },
+  });
+
   private channel: RealtimeChannel | null = null;
   private realtimeTimer?: ReturnType<typeof setTimeout>;
   private signInTask: Promise<void> | null = null;
@@ -54,21 +56,8 @@ export class SupabaseStore {
     this.initAuth();
   }
 
-  private async db(): Promise<SupabaseClient> {
-    if (!this.client) {
-      this.client = createClient(environment.supabaseUrl, environment.supabaseAnonKey, {
-        auth: {
-          persistSession: true,
-          autoRefreshToken: true,
-          detectSessionInUrl: true,
-        },
-      });
-    }
-    return this.client;
-  }
-
-  private async from(table: string) {
-    return (await this.db()).from(table);
+  private from(table: string) {
+    return this.client.from(table);
   }
 
   private async withLoading<T>(task: () => Promise<T>): Promise<T> {
@@ -80,26 +69,20 @@ export class SupabaseStore {
     }
   }
 
-  private async initAuth(): Promise<void> {
-    try {
-      const supabase = await this.db();
-
-      supabase.auth.onAuthStateChange((event, session) => {
-        if (
-          (event === 'INITIAL_SESSION' || event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') &&
-          session?.user
-        ) {
-          const user = session.user;
-          this.currentUser.set(user);
-          setTimeout(() => void this.handleUserSession(user), 0);
-        } else if (event === 'SIGNED_OUT') {
-          this.resetState();
-        }
-        this.isAuthReady.set(true);
-      });
-    } catch {
+  private initAuth(): void {
+    this.client.auth.onAuthStateChange((event, session) => {
+      if (
+        (event === 'INITIAL_SESSION' || event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') &&
+        session?.user
+      ) {
+        const user = session.user;
+        this.currentUser.set(user);
+        setTimeout(() => void this.handleUserSession(user), 0);
+      } else if (event === 'SIGNED_OUT') {
+        this.resetState();
+      }
       this.isAuthReady.set(true);
-    }
+    });
   }
 
   private async handleUserSession(user: User): Promise<void> {
@@ -130,16 +113,15 @@ export class SupabaseStore {
     this.records.set([]);
     this.members.set([]);
     this.syncBabiesCount(1);
-    if (this.channel && this.client) {
-      this.client.removeChannel(this.channel);
+    if (this.channel) {
+      void this.client.removeChannel(this.channel);
       this.channel = null;
     }
   }
 
   async login(): Promise<void> {
     this.error.set(null);
-    const supabase = await this.db();
-    const { error } = await supabase.auth.signInWithOAuth({
+    const { error } = await this.client.auth.signInWithOAuth({
       provider: 'google',
       options: { redirectTo: window.location.origin + window.location.pathname },
     });
@@ -147,8 +129,7 @@ export class SupabaseStore {
   }
 
   async logout(): Promise<void> {
-    const supabase = await this.db();
-    await supabase.auth.signOut();
+    await this.client.auth.signOut();
   }
 
   private async onSignIn(user: User): Promise<void> {
@@ -161,7 +142,7 @@ export class SupabaseStore {
         let fId = localStorage.getItem(cacheKey);
 
         if (!fId) {
-          const supabase = await this.db();
+          const supabase = this.client;
           const { data, error } = await supabase.rpc('get_or_create_family');
           if (error || !data) throw error || new Error('Не удалось получить ID семьи');
           fId = String(data);
@@ -488,7 +469,7 @@ export class SupabaseStore {
       this.channel = null;
     }
 
-    const supabase = await this.db();
+    const supabase = this.client;
     this.channel = supabase
       .channel(`family-${fId}`, { config: { broadcast: { self: false } } })
       .on('broadcast', { event: 'sync' }, ({ payload }) => {
