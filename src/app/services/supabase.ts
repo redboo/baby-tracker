@@ -231,6 +231,8 @@ export class SupabaseStore {
       this.error.set('Не удалось сохранить интервал кормления');
       throw error;
     }
+
+    void this.broadcastChange('settings');
   }
 
   async loadBabies(): Promise<void> {
@@ -291,6 +293,7 @@ export class SupabaseStore {
       }
 
       await this.loadBabies();
+      void this.broadcastChange('feedings');
     });
   }
 
@@ -390,6 +393,7 @@ export class SupabaseStore {
       });
       if (error) throw error;
       await this.loadRecords();
+      void this.broadcastChange('feedings');
     });
   }
 
@@ -399,6 +403,7 @@ export class SupabaseStore {
       const { error } = await query.delete().eq('id', id);
       if (error) throw error;
       await this.loadRecords();
+      void this.broadcastChange('feedings');
     });
   }
 
@@ -411,6 +416,7 @@ export class SupabaseStore {
       throw error;
     }
     this.records.update((list) => list.map((r) => (r.id === recordId ? { ...r, volumeMl } : r)));
+    void this.broadcastChange('feedings');
   }
 
   private readSkeletonSlots(): number[] {
@@ -466,6 +472,14 @@ export class SupabaseStore {
       await this.subscribeRealtime(fId);
     }
   }
+  private async broadcastChange(topic: 'feedings' | 'babies' | 'settings'): Promise<void> {
+    if (!this.channel) return;
+    await this.channel.send({
+      type: 'broadcast',
+      event: 'sync',
+      payload: { topic, at: Date.now() },
+    });
+  }
 
   private async subscribeRealtime(fId: string): Promise<void> {
     if (this.channel && this.client) {
@@ -475,7 +489,13 @@ export class SupabaseStore {
 
     const supabase = await this.db();
     this.channel = supabase
-      .channel(`family-${fId}`)
+      .channel(`family-${fId}`, { config: { broadcast: { self: false } } })
+      .on('broadcast', { event: 'sync' }, ({ payload }) => {
+        const topic = payload?.['topic'];
+        if (topic === 'feedings') void this.loadRecords();
+        else if (topic === 'babies') void this.loadBabies();
+        else if (topic === 'settings') void this.loadFamilySettings();
+      })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'feedings' }, (payload) =>
         this.applyRealtimeFeeding(payload),
       )
