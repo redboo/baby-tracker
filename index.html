@@ -16,6 +16,9 @@
     <link rel="apple-touch-icon" href="icons/icon-192x192.png">
     <link rel="manifest" href="manifest.webmanifest">
 
+    <link rel="preconnect" href="https://voblnqodyanbtjzvblai.supabase.co" crossorigin>
+    <link rel="dns-prefetch" href="https://voblnqodyanbtjzvblai.supabase.co">
+
     <script>
       (function () {
         var t = localStorage.getItem('baby_tracker_theme') || 'dark';
@@ -69,7 +72,7 @@
         width: 40px;
         height: 40px;
         border-radius: 50%;
-        background: var(--surface);
+        background: var(--surface, #151922);
         flex-shrink: 0;
       }
       .boot-cards {
@@ -82,9 +85,9 @@
         border-radius: 24px;
         background: linear-gradient(
           90deg,
-          var(--surface) 25%,
-          var(--surface-2) 50%,
-          var(--surface) 75%
+          var(--surface, #151922) 25%,
+          var(--surface-2, #1f2430) 50%,
+          var(--surface, #151922) 75%
         );
         background-size: 200% 100%;
         animation: boot-shimmer 1.4s ease-in-out infinite;
@@ -97,7 +100,7 @@
         width: min(398px, calc(100% - 32px));
         height: 62px;
         border-radius: 26px;
-        background: var(--surface);
+        background: var(--surface, #151922);
         opacity: 0.7;
       }
       @keyframes boot-shimmer {
@@ -143,5 +146,5 @@
         })();
       </script>
     </app-root>
-  <script src="main-ZJ2J5EOW.js" type="module"></script><script>document.querySelectorAll('link[data-beasties-media]').forEach(function(l){l.media=l.getAttribute('data-beasties-media');l.removeAttribute('data-beasties-media')})</script></body>
+  <script src="main-AY4L5FAT.js" type="module"></script><script>document.querySelectorAll('link[data-beasties-media]').forEach(function(l){l.media=l.getAttribute('data-beasties-media');l.removeAttribute('data-beasties-media')})</script></body>
 </html>
