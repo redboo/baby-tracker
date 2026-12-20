@@ -9,9 +9,8 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
-import { BabyConfig, DEFAULT_INITIAL_VOLUME_ML, FeedingRecord } from '../../models/feeding.model';
+import { BabyConfig, FeedingRecord } from '../../models/feeding.model';
 import { MS_PER_DAY, MS_PER_MINUTE } from '../../utils/time.utils';
 
 export interface HistoryDisplayRecord {
@@ -32,7 +31,7 @@ const MAX_VOLUME_ML = 500;
 
 @Component({
   selector: 'app-history-tab',
-  imports: [FormsModule, MatIconModule],
+  imports: [MatIconModule],
   templateUrl: './history-tab.html',
   styleUrl: './history-tab.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -46,7 +45,7 @@ export class HistoryTab {
   readonly now = input<number>(Date.now());
 
   readonly editingRecordId = signal<string | null>(null);
-  readonly editVolumeDraft = signal<string>(String(DEFAULT_INITIAL_VOLUME_ML));
+  readonly editVolumeDraft = signal<string>('');
   readonly volumeInputRef = viewChild<ElementRef<HTMLInputElement>>('volumeInput');
 
   readonly filterChange = output<string>();
@@ -55,17 +54,7 @@ export class HistoryTab {
 
   constructor() {
     effect(() => {
-      const el = this.volumeInputRef()?.nativeElement;
-      if (!el) return;
-
-      requestAnimationFrame(() => {
-        el.focus();
-        try {
-          el.select();
-        } catch {
-          // Safari на iOS не поддерживает select() у type="number"
-        }
-      });
+      this.volumeInputRef()?.nativeElement.focus();
     });
   }
 
@@ -104,19 +93,31 @@ export class HistoryTab {
 
   startEdit(rec: FeedingRecord): void {
     this.editingRecordId.set(rec.id);
-    this.editVolumeDraft.set(String(rec.volumeMl));
+    this.editVolumeDraft.set('');
   }
 
   onDraftInput(event: Event): void {
-    this.editVolumeDraft.set((event.target as HTMLInputElement).value);
+    const digitsOnly = (event.target as HTMLInputElement).value.replace(/\D+/g, '').slice(0, 3);
+    (event.target as HTMLInputElement).value = digitsOnly;
+    this.editVolumeDraft.set(digitsOnly);
+  }
+
+  stepDraft(event: Event, rec: FeedingRecord, delta: number): void {
+    event.preventDefault();
+    const base = Number(this.editVolumeDraft()) || rec.volumeMl;
+    const next = Math.max(MIN_VOLUME_ML, Math.min(MAX_VOLUME_ML, base + delta));
+    this.editVolumeDraft.set(String(next));
   }
 
   saveEdit(rec: FeedingRecord): void {
     if (this.editingRecordId() !== rec.id) return;
-    const parsed = Number(this.editVolumeDraft());
+    const raw = this.editVolumeDraft().trim();
     this.editingRecordId.set(null);
 
+    if (!raw) return;
+    const parsed = Number(raw);
     if (!parsed || Number.isNaN(parsed)) return;
+
     const val = Math.max(MIN_VOLUME_ML, Math.min(MAX_VOLUME_ML, parsed));
     if (val !== rec.volumeMl) {
       this.updateVolume.emit({ record: rec, volumeMl: val });

@@ -53,17 +53,19 @@
                 @if (editingRecordId() === item.record.id) {
                   <input
                     #volumeInput
-                    type="number"
+                    type="text"
                     inputmode="numeric"
-                    min="5"
-                    max="500"
-                    step="5"
+                    pattern="[0-9]*"
+                    maxlength="3"
                     class="vol-edit-input num"
                     [value]="editVolumeDraft()"
+                    [placeholder]="item.record.volumeMl"
                     (input)="onDraftInput($event)"
                     (blur)="saveEdit(item.record)"
                     (keydown.enter)="saveEdit(item.record)"
                     (keydown.escape)="cancelEdit($event)"
+                    (keydown.arrowup)="stepDraft($event, item.record, 5)"
+                    (keydown.arrowdown)="stepDraft($event, item.record, -5)"
                     aria-label="Новый объём в мл"
                   />
                 } @else {
