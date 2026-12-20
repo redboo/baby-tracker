@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, output } from '@angular/core';
-import { MatIconModule } from '@angular/material/icon';
+import { AppIcon } from '../icon/icon';
 
 @Component({
   selector: 'app-login-screen',
-  imports: [MatIconModule],
+  imports: [AppIcon],
   templateUrl: './login-screen.html',
   styleUrl: './login-screen.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

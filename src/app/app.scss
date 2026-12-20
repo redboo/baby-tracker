@@ -56,10 +56,9 @@
   box-shadow: var(--shadow);
   cursor: pointer;
 
-  mat-icon {
-    font-size: 20px;
-    width: 20px;
-    height: 20px;
+  app-icon {
+    width: 22px;
+    height: 22px;
   }
 }
 

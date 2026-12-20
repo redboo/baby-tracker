@@ -8,7 +8,6 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { MatIconModule } from '@angular/material/icon';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import pkg from '../../../../package.json';
 import { APP_QR_SVG } from '../../constants/app-qr.const';
@@ -20,6 +19,7 @@ import {
 } from '../../models/feeding.model';
 import { MS_PER_DAY } from '../../utils/time.utils';
 import { BottomSheet } from '../bottom-sheet/bottom-sheet';
+import { AppIcon } from '../icon/icon';
 
 export const FAMILY_ROLES = [
   'Мама',
@@ -45,7 +45,7 @@ const MAX_WEIGHT_GRAMS = 30000;
 
 @Component({
   selector: 'app-settings-tab',
-  imports: [MatIconModule, DragDropModule, BottomSheet],
+  imports: [AppIcon, DragDropModule, BottomSheet],
   templateUrl: './settings-tab.html',
   styleUrl: './settings-tab.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

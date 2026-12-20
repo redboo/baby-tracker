@@ -1,10 +1,8 @@
 import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
-import { MatIconModule } from '@angular/material/icon';
 import { BabyConfig, BabyDashboardItem } from '../../models/feeding.model';
 
 @Component({
   selector: 'app-baby-card',
-  imports: [MatIconModule],
   templateUrl: './baby-card.html',
   styleUrl: './baby-card.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

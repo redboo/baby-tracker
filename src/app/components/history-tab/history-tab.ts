@@ -9,9 +9,9 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { MatIconModule } from '@angular/material/icon';
 import { BabyConfig, FeedingRecord } from '../../models/feeding.model';
 import { MS_PER_DAY, MS_PER_MINUTE } from '../../utils/time.utils';
+import { AppIcon } from '../icon/icon';
 
 export interface HistoryDisplayRecord {
   record: FeedingRecord;
@@ -31,7 +31,7 @@ const MAX_VOLUME_ML = 500;
 
 @Component({
   selector: 'app-history-tab',
-  imports: [MatIconModule],
+  imports: [AppIcon],
   templateUrl: './history-tab.html',
   styleUrl: './history-tab.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -43,8 +43,7 @@
   place-items: center;
   cursor: pointer;
 
-  mat-icon {
-    font-size: 20px;
+  app-icon {
     width: 20px;
     height: 20px;
   }
@@ -219,8 +218,7 @@
     border-color: var(--c);
   }
 
-  mat-icon {
-    font-size: 18px;
+  app-icon {
     width: 18px;
     height: 18px;
     color: var(--muted);

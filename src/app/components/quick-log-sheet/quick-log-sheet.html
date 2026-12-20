@@ -13,7 +13,7 @@
       </div>
 
       <button type="button" class="close-btn" (click)="closeSheet.emit()" aria-label="Закрыть">
-        <mat-icon>close</mat-icon>
+        <app-icon name="close" />
       </button>
     </div>
 
@@ -85,7 +85,7 @@
             (input)="setCustomTime(timeInput.value)"
             (change)="setCustomTime(timeInput.value)"
           />
-          <mat-icon (click)="timeInput.showPicker()">schedule</mat-icon>
+          <app-icon name="schedule" (click)="timeInput.showPicker()" />
         </div>
       </div>
     </div>

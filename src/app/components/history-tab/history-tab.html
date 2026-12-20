@@ -77,7 +77,7 @@
                   >
                     <strong>{{ item.record.volumeMl }}</strong>
                     <span>мл</span>
-                    <mat-icon>edit</mat-icon>
+                    <app-icon name="edit" />
                   </button>
                 }
 
@@ -87,7 +87,7 @@
                   (click)="removeRecord.emit(item.record)"
                   aria-label="Удалить запись"
                 >
-                  <mat-icon>delete_outline</mat-icon>
+                  <app-icon name="delete_outline" />
                 </button>
               </div>
             </div>

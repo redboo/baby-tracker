@@ -20,11 +20,11 @@
       [attr.aria-label]="'Тема: ' + theme.mode()"
     >
       @if (theme.mode() === 'night') {
-        <mat-icon>bedtime</mat-icon>
+        <app-icon name="bedtime" />
       } @else if (theme.mode() === 'light') {
-        <mat-icon>light_mode</mat-icon>
+        <app-icon name="light_mode" />
       } @else {
-        <mat-icon>dark_mode</mat-icon>
+        <app-icon name="dark_mode" />
       }
     </button>
   </header>

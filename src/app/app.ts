@@ -7,10 +7,10 @@ import {
   OnInit,
   signal,
 } from '@angular/core';
-import { MatIconModule } from '@angular/material/icon';
 import { BabyCard } from './components/baby-card/baby-card';
 import { ConfirmDialog } from './components/confirm-dialog/confirm-dialog';
 import { HistoryTab } from './components/history-tab/history-tab';
+import { AppIcon } from './components/icon/icon';
 import { LoginScreen } from './components/login-screen/login-screen';
 import { QuickLogSheet } from './components/quick-log-sheet/quick-log-sheet';
 import { SettingsTab } from './components/settings-tab/settings-tab';
@@ -42,7 +42,7 @@ const TAB_TITLES: Record<AppTab, string> = {
 @Component({
   selector: 'app-root',
   imports: [
-    MatIconModule,
+    AppIcon,
     BabyCard,
     ConfirmDialog,
     QuickLogSheet,

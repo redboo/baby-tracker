@@ -11,7 +11,6 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { MatIconModule } from '@angular/material/icon';
 import {
   BabyConfig,
   DEFAULT_FEEDING_INTERVAL_HOURS,
@@ -23,13 +22,14 @@ import { FeedingPredictor } from '../../services/feeding-predictor';
 import { ThemeService } from '../../services/theme';
 import { MS_PER_HOUR } from '../../utils/time.utils';
 import { BottomSheet } from '../bottom-sheet/bottom-sheet';
+import { AppIcon } from '../icon/icon';
 
 const MIN_VOLUME_ML = 5;
 const MAX_VOLUME_ML = 500;
 
 @Component({
   selector: 'app-quick-log-sheet',
-  imports: [MatIconModule, BottomSheet],
+  imports: [AppIcon, BottomSheet],
   templateUrl: './quick-log-sheet.html',
   styleUrl: './quick-log-sheet.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
