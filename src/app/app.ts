@@ -68,6 +68,7 @@ export class App implements OnInit, OnDestroy {
     if (!document.hidden && this.sheets.isAuthenticated()) {
       this.now.set(Date.now());
       void this.sheets.syncAll();
+      void this.sheets.ensureRealtime();
     }
   };
 

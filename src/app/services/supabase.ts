@@ -170,7 +170,7 @@ export class SupabaseStore {
 
         this.familyId.set(fId);
         await this.syncAll(true);
-        this.scheduleRealtime(fId);
+        void this.subscribeRealtime(fId);
       } catch (err: unknown) {
         localStorage.removeItem(`baby_tracker_family_${user.id}`);
         const msg = err instanceof Error ? err.message : 'неизвестная ошибка';
@@ -457,27 +457,62 @@ export class SupabaseStore {
     };
   }
 
+  async ensureRealtime(): Promise<void> {
+    const fId = this.familyId();
+    if (!fId) return;
+
+    const state = (this.channel as { state?: string } | null)?.state;
+    if (!this.channel || (state !== 'joined' && state !== 'joining')) {
+      await this.subscribeRealtime(fId);
+    }
+  }
+
   private async subscribeRealtime(fId: string): Promise<void> {
-    if (this.channel && this.client) this.client.removeChannel(this.channel);
+    if (this.channel && this.client) {
+      await this.client.removeChannel(this.channel);
+      this.channel = null;
+    }
 
     const supabase = await this.db();
     this.channel = supabase
       .channel(`family-${fId}`)
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'feedings', filter: `family_id=eq.${fId}` },
-        () => this.loadRecords(),
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'feedings' }, (payload) =>
+        this.applyRealtimeFeeding(payload),
       )
       .on(
         'postgres_changes',
-        { event: '*', schema: 'public', table: 'babies', filter: `family_id=eq.${fId}` },
-        () => this.loadBabies(),
+        { event: '*', schema: 'public', table: 'babies' },
+        () => void this.loadBabies(),
       )
       .on(
         'postgres_changes',
-        { event: 'UPDATE', schema: 'public', table: 'families', filter: `id=eq.${fId}` },
-        () => this.loadFamilySettings(),
+        { event: 'UPDATE', schema: 'public', table: 'families' },
+        () => void this.loadFamilySettings(),
       )
-      .subscribe();
+      .subscribe((status) => {
+        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+          this.scheduleRealtime(fId);
+        }
+      });
+  }
+
+  private applyRealtimeFeeding(payload: { eventType: string; new: any; old: any }): void {
+    const fId = this.familyId();
+    if (payload.eventType === 'INSERT' && payload.new) {
+      if (fId && payload.new.family_id && payload.new.family_id !== fId) return;
+      const incoming = this.mapRecord(payload.new);
+      this.records.update((list) =>
+        list.some((r) => r.id === incoming.id)
+          ? list
+          : [incoming, ...list].sort(
+              (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
+            ),
+      );
+    } else if (payload.eventType === 'UPDATE' && payload.new) {
+      const updated = this.mapRecord(payload.new);
+      this.records.update((list) => list.map((r) => (r.id === updated.id ? updated : r)));
+    } else if (payload.eventType === 'DELETE' && payload.old?.id) {
+      this.records.update((list) => list.filter((r) => r.id !== payload.old.id));
+    }
   }
 }
