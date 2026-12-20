@@ -472,6 +472,7 @@ export class SupabaseStore {
       await this.subscribeRealtime(fId);
     }
   }
+
   private async broadcastChange(topic: 'feedings' | 'babies' | 'settings'): Promise<void> {
     if (!this.channel) return;
     await this.channel.send({
@@ -496,43 +497,10 @@ export class SupabaseStore {
         else if (topic === 'babies') void this.loadBabies();
         else if (topic === 'settings') void this.loadFamilySettings();
       })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'feedings' }, (payload) =>
-        this.applyRealtimeFeeding(payload),
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'babies' },
-        () => void this.loadBabies(),
-      )
-      .on(
-        'postgres_changes',
-        { event: 'UPDATE', schema: 'public', table: 'families' },
-        () => void this.loadFamilySettings(),
-      )
       .subscribe((status) => {
         if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
           this.scheduleRealtime(fId);
         }
       });
-  }
-
-  private applyRealtimeFeeding(payload: { eventType: string; new: any; old: any }): void {
-    const fId = this.familyId();
-    if (payload.eventType === 'INSERT' && payload.new) {
-      if (fId && payload.new.family_id && payload.new.family_id !== fId) return;
-      const incoming = this.mapRecord(payload.new);
-      this.records.update((list) =>
-        list.some((r) => r.id === incoming.id)
-          ? list
-          : [incoming, ...list].sort(
-              (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
-            ),
-      );
-    } else if (payload.eventType === 'UPDATE' && payload.new) {
-      const updated = this.mapRecord(payload.new);
-      this.records.update((list) => list.map((r) => (r.id === updated.id ? updated : r)));
-    } else if (payload.eventType === 'DELETE' && payload.old?.id) {
-      this.records.update((list) => list.filter((r) => r.id !== payload.old.id));
-    }
   }
 }
