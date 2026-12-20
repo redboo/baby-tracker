@@ -192,4 +192,6 @@
 }
 
 <!-- Плавающая капсула уведомлений -->
-<app-toast-banner />
+@defer (when !!toast.current()) {
+  <app-toast-banner />
+}
