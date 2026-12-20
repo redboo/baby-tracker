@@ -149,14 +149,22 @@ export class SupabaseStore {
 
     await this.withLoading(async () => {
       try {
-        const supabase = await this.db();
-        const { data: fId, error } = await supabase.rpc('get_or_create_family');
-        if (error || !fId) throw error || new Error('Не удалось получить ID семьи');
+        const cacheKey = `baby_tracker_family_${user.id}`;
+        let fId = localStorage.getItem(cacheKey);
+
+        if (!fId) {
+          const supabase = await this.db();
+          const { data, error } = await supabase.rpc('get_or_create_family');
+          if (error || !data) throw error || new Error('Не удалось получить ID семьи');
+          fId = String(data);
+          localStorage.setItem(cacheKey, fId);
+        }
 
         this.familyId.set(fId);
         await this.syncAll(true);
         await this.subscribeRealtime(fId);
       } catch (err: unknown) {
+        localStorage.removeItem(`baby_tracker_family_${user.id}`);
         const msg = err instanceof Error ? err.message : 'неизвестная ошибка';
         this.error.set(`Ошибка подключения к базе: ${msg}`);
       } finally {
