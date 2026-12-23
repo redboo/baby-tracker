@@ -13,7 +13,6 @@ import {
 } from 'firebase/auth';
 import {
   collection,
-  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -25,10 +24,10 @@ import {
   persistentMultipleTabManager,
   query,
   setDoc,
+  type Unsubscribe,
   updateDoc,
   where,
   writeBatch,
-  type Unsubscribe,
 } from 'firebase/firestore';
 import { environment } from '../../environments/environment';
 import {
@@ -36,17 +35,19 @@ import {
   DEFAULT_FEEDING_INTERVAL_HOURS,
   DraftBaby,
   FamilyMember,
-  FeedingRecord,
 } from '../models/feeding.model';
 import {
   BABIES_COUNT_KEY,
   buildMembersList,
-  FEEDINGS_WINDOW_DAYS,
+  type CachedFeedingRecord,
+  INITIAL_RECORDS_LIMIT,
   mapBabyDoc,
   mapRecordDoc,
   MAX_BABIES,
-  RECORDS_LIMIT,
+  MAX_LOCAL_RECORDS,
+  readLocalRecords,
   type StoredMember,
+  writeLocalRecords,
 } from './firestore-helpers';
 
 @Injectable({ providedIn: 'root' })
@@ -66,7 +67,7 @@ export class FirestoreStore {
   readonly feedingIntervalHours = signal<number>(DEFAULT_FEEDING_INTERVAL_HOURS);
   readonly babies = signal<BabyConfig[]>([]);
   readonly skeletonSlots = signal<number[]>(this.readSkeletonSlots());
-  readonly records = signal<FeedingRecord[]>([]);
+  readonly records = signal<CachedFeedingRecord[]>([]);
   readonly members = signal<FamilyMember[]>([]);
   readonly isAuthReady = signal<boolean>(false);
   readonly isLoading = signal<boolean>(false);
@@ -146,7 +147,9 @@ export class FirestoreStore {
   async logout(): Promise<void> {
     this.clearSubscriptions();
     const uid = this.currentUser()?.uid;
+    const fId = this.familyId();
     if (uid) localStorage.removeItem(`baby_tracker_fb_family_${uid}`);
+    if (fId) localStorage.removeItem(`baby_tracker_records_${fId}`);
     await signOut(this.auth);
     this.resetState();
   }
@@ -231,21 +234,72 @@ export class FirestoreStore {
       (err) => this.error.set(`Ошибка загрузки списка детей: ${err.message}`),
     );
 
-    const sinceIso = new Date(
-      Date.now() - FEEDINGS_WINDOW_DAYS * 24 * 60 * 60 * 1000,
-    ).toISOString();
-    const feedingsQuery = query(
+    this.unsubs = [unsubFamily, unsubBabies];
+    void this.initDeltaFeedings(fId);
+  }
+
+  private async initDeltaFeedings(fId: string): Promise<void> {
+    let localList = readLocalRecords(fId);
+    if (localList.length > 0) {
+      this.records.set(localList.filter((r) => !r.deleted));
+    } else {
+      // Первичная загрузка на новом устройстве (1 раз)
+      const initialQuery = query(
+        collection(this.db, 'families', fId, 'feedings'),
+        orderBy('fedAt', 'desc'),
+        limit(INITIAL_RECORDS_LIMIT),
+      );
+      const snap = await getDocs(initialQuery);
+      localList = snap.docs.map((d) => mapRecordDoc(d.id, d.data())).filter((r) => !r.deleted);
+      writeLocalRecords(fId, localList);
+      this.records.set(localList);
+    }
+
+    // Находим максимальную отметку времени в локальном кэше (с запасом 10 сек на рассинхрон часов)
+    const maxUpdatedMs = localList.reduce((max, r) => {
+      const t = Date.parse(r.updatedAt || r.timestamp);
+      return Number.isFinite(t) && t > max ? t : max;
+    }, 0);
+    const cursorIso =
+      maxUpdatedMs > 0
+        ? new Date(maxUpdatedMs - 10_000).toISOString()
+        : new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+
+    // Подписка ТОЛЬКО на новые и изменённые записи после cursorIso
+    const deltaQuery = query(
       collection(this.db, 'families', fId, 'feedings'),
-      orderBy('fedAt', 'desc'),
-      limit(RECORDS_LIMIT),
+      where('updatedAt', '>', cursorIso),
+      orderBy('updatedAt', 'asc'),
     );
+
     const unsubFeedings = onSnapshot(
-      feedingsQuery,
-      (snap) => this.records.set(snap.docs.map((d) => mapRecordDoc(d.id, d.data()))),
+      deltaQuery,
+      (snap) => {
+        if (snap.empty) return;
+        const map = new Map<string, CachedFeedingRecord>(
+          readLocalRecords(fId).map((r) => [r.id, r]),
+        );
+
+        for (const docSnap of snap.docs) {
+          const item = mapRecordDoc(docSnap.id, docSnap.data());
+          if (item.deleted) {
+            map.delete(item.id);
+          } else {
+            map.set(item.id, item);
+          }
+        }
+
+        const merged = Array.from(map.values())
+          .sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp))
+          .slice(0, MAX_LOCAL_RECORDS);
+
+        writeLocalRecords(fId, merged);
+        this.records.set(merged);
+      },
       (err) => this.error.set(`Ошибка загрузки записей: ${err.message}`),
     );
 
-    this.unsubs = [unsubFamily, unsubBabies, unsubFeedings];
+    this.unsubs.push(unsubFeedings);
   }
 
   async syncAll(): Promise<void> {}
@@ -344,11 +398,14 @@ export class FirestoreStore {
     const fId = this.familyId();
     if (!fId) return;
 
+    const nowIso = new Date().toISOString();
     await setDoc(doc(collection(this.db, 'families', fId, 'feedings')), {
       babyId: baby.id,
       babyName: baby.name,
       volumeMl,
       fedAt: date.toISOString(),
+      updatedAt: nowIso,
+      deleted: false,
       createdByEmail: this.normalizedUserEmail() || null,
     });
   }
@@ -356,7 +413,12 @@ export class FirestoreStore {
   async deleteRecord(id: string): Promise<void> {
     const fId = this.familyId();
     if (!fId) return;
-    await deleteDoc(doc(this.db, 'families', fId, 'feedings', id));
+
+    // Мягкое удаление с обновлением updatedAt, чтобы второй телефон сразу убрал запись из кэша
+    await updateDoc(doc(this.db, 'families', fId, 'feedings', id), {
+      deleted: true,
+      updatedAt: new Date().toISOString(),
+    });
   }
 
   async updateRecordVolume(recordId: string, volumeMl: number): Promise<void> {
@@ -364,7 +426,10 @@ export class FirestoreStore {
     if (!fId) return;
 
     try {
-      await updateDoc(doc(this.db, 'families', fId, 'feedings', recordId), { volumeMl });
+      await updateDoc(doc(this.db, 'families', fId, 'feedings', recordId), {
+        volumeMl,
+        updatedAt: new Date().toISOString(),
+      });
     } catch (err) {
       this.error.set('Не удалось обновить объём');
       throw err;
