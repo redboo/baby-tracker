@@ -236,7 +236,6 @@ export class FirestoreStore {
     ).toISOString();
     const feedingsQuery = query(
       collection(this.db, 'families', fId, 'feedings'),
-      where('fedAt', '>=', sinceIso),
       orderBy('fedAt', 'desc'),
       limit(RECORDS_LIMIT),
     );
