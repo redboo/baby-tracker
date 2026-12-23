@@ -32,22 +32,22 @@ import {
 } from 'firebase/firestore';
 import { environment } from '../../environments/environment';
 import {
-  BABY_PALETTE,
   BabyConfig,
   DEFAULT_FEEDING_INTERVAL_HOURS,
   DraftBaby,
   FamilyMember,
   FeedingRecord,
 } from '../models/feeding.model';
-
-const MAX_BABIES = 5;
-const RECORDS_LIMIT = 150;
-const BABIES_COUNT_KEY = 'baby_tracker_babies_count';
-
-interface StoredMember {
-  email: string;
-  role: string;
-}
+import {
+  BABIES_COUNT_KEY,
+  buildMembersList,
+  FEEDINGS_WINDOW_DAYS,
+  mapBabyDoc,
+  mapRecordDoc,
+  MAX_BABIES,
+  RECORDS_LIMIT,
+  type StoredMember,
+} from './firestore-helpers';
 
 @Injectable({ providedIn: 'root' })
 export class FirestoreStore {
@@ -59,9 +59,7 @@ export class FirestoreStore {
     }),
   });
 
-  private unsubFamily: Unsubscribe | null = null;
-  private unsubBabies: Unsubscribe | null = null;
-  private unsubFeedings: Unsubscribe | null = null;
+  private unsubs: Unsubscribe[] = [];
 
   readonly currentUser = signal<User | null>(null);
   readonly familyId = signal<string | null>(null);
@@ -87,21 +85,7 @@ export class FirestoreStore {
   );
 
   constructor() {
-    this.initAuth();
-  }
-
-  private async withLoading<T>(task: () => Promise<T>): Promise<T> {
-    this.isLoading.set(true);
-    try {
-      return await task();
-    } finally {
-      this.isLoading.set(false);
-    }
-  }
-
-  private initAuth(): void {
     void setPersistence(this.auth, browserLocalPersistence);
-
     onAuthStateChanged(this.auth, (user) => {
       if (user) {
         this.currentUser.set(user);
@@ -113,19 +97,25 @@ export class FirestoreStore {
     });
   }
 
+  private async withLoading<T>(task: () => Promise<T>): Promise<T> {
+    this.isLoading.set(true);
+    try {
+      return await task();
+    } finally {
+      this.isLoading.set(false);
+    }
+  }
+
   private clearSubscriptions(): void {
-    this.unsubFamily?.();
-    this.unsubBabies?.();
-    this.unsubFeedings?.();
-    this.unsubFamily = null;
-    this.unsubBabies = null;
-    this.unsubFeedings = null;
+    for (const unsub of this.unsubs) unsub();
+    this.unsubs = [];
   }
 
   private resetState(): void {
     this.clearSubscriptions();
     this.currentUser.set(null);
     this.familyId.set(null);
+    this.error.set(null);
     this.hasLoadedOnce.set(false);
     this.babiesLoaded.set(false);
     this.feedingIntervalHours.set(DEFAULT_FEEDING_INTERVAL_HOURS);
@@ -154,7 +144,11 @@ export class FirestoreStore {
   }
 
   async logout(): Promise<void> {
+    this.clearSubscriptions();
+    const uid = this.currentUser()?.uid;
+    if (uid) localStorage.removeItem(`baby_tracker_fb_family_${uid}`);
     await signOut(this.auth);
+    this.resetState();
   }
 
   private async onSignIn(user: User): Promise<void> {
@@ -163,7 +157,7 @@ export class FirestoreStore {
     this.error.set(null);
     await this.withLoading(async () => {
       try {
-        const email = (user.email || '').toLowerCase().trim();
+        const email = this.normalizedUserEmail();
         const cacheKey = `baby_tracker_fb_family_${user.uid}`;
         let fId = localStorage.getItem(cacheKey);
 
@@ -174,16 +168,13 @@ export class FirestoreStore {
             limit(1),
           );
           const snap = await getDocs(invitedQuery);
-          if (!snap.empty) {
-            fId = snap.docs[0].id;
-          }
+          if (!snap.empty) fId = snap.docs[0].id;
         }
 
         if (!fId) {
           fId = user.uid;
           const familyRef = doc(this.db, 'families', fId);
           const existing = await getDoc(familyRef);
-
           if (!existing.exists()) {
             const defaultRole = localStorage.getItem('baby_tracker_role') || 'Папа';
             await setDoc(familyRef, {
@@ -211,7 +202,7 @@ export class FirestoreStore {
   private subscribeFamily(fId: string): void {
     this.clearSubscriptions();
 
-    this.unsubFamily = onSnapshot(
+    const unsubFamily = onSnapshot(
       doc(this.db, 'families', fId),
       (snap) => {
         if (!snap.exists()) return;
@@ -219,51 +210,50 @@ export class FirestoreStore {
         if (data['feedingIntervalHours']) {
           this.feedingIntervalHours.set(Number(data['feedingIntervalHours']));
         }
-        this.updateMembersFromDoc((data['members'] as StoredMember[]) || []);
+        const raw = (data['members'] as StoredMember[]) || [];
+        this.members.set(buildMembersList(raw, this.normalizedUserEmail(), this.records()));
       },
-      (err) => {
-        this.error.set(`Ошибка синхронизации семьи: ${err.message}`);
-      },
+      (err) => this.error.set(`Ошибка синхронизации семьи: ${err.message}`),
     );
 
     const babiesQuery = query(
       collection(this.db, 'families', fId, 'babies'),
       orderBy('sortOrder', 'asc'),
     );
-    this.unsubBabies = onSnapshot(
+    const unsubBabies = onSnapshot(
       babiesQuery,
       (snap) => {
-        const mapped = snap.docs.map((d, idx) => this.mapBaby(d.id, d.data(), idx));
+        const mapped = snap.docs.map((d, idx) => mapBabyDoc(d.id, d.data(), idx));
         this.babies.set(mapped);
         this.babiesLoaded.set(true);
         this.syncBabiesCount(mapped.length);
       },
-      (err) => {
-        this.error.set(`Ошибка загрузки списка детей: ${err.message}`);
-      },
+      (err) => this.error.set(`Ошибка загрузки списка детей: ${err.message}`),
     );
 
+    const sinceIso = new Date(
+      Date.now() - FEEDINGS_WINDOW_DAYS * 24 * 60 * 60 * 1000,
+    ).toISOString();
     const feedingsQuery = query(
       collection(this.db, 'families', fId, 'feedings'),
+      where('fedAt', '>=', sinceIso),
       orderBy('fedAt', 'desc'),
       limit(RECORDS_LIMIT),
     );
-    this.unsubFeedings = onSnapshot(
+    const unsubFeedings = onSnapshot(
       feedingsQuery,
-      (snap) => {
-        this.records.set(snap.docs.map((d) => this.mapRecord(d.id, d.data())));
-      },
-      (err) => {
-        this.error.set(`Ошибка загрузки записей: ${err.message}`);
-      },
+      (snap) => this.records.set(snap.docs.map((d) => mapRecordDoc(d.id, d.data()))),
+      (err) => this.error.set(`Ошибка загрузки записей: ${err.message}`),
     );
+
+    this.unsubs = [unsubFamily, unsubBabies, unsubFeedings];
   }
 
   async syncAll(): Promise<void> {}
 
   async ensureRealtime(): Promise<void> {
     const fId = this.familyId();
-    if (fId && !this.unsubFamily) {
+    if (fId && this.unsubs.length === 0) {
       this.subscribeFamily(fId);
     }
   }
@@ -274,11 +264,8 @@ export class FirestoreStore {
 
     const prev = this.feedingIntervalHours();
     this.feedingIntervalHours.set(hours);
-
     try {
-      await updateDoc(doc(this.db, 'families', fId), {
-        feedingIntervalHours: hours,
-      });
+      await updateDoc(doc(this.db, 'families', fId), { feedingIntervalHours: hours });
     } catch (err) {
       this.feedingIntervalHours.set(prev);
       this.error.set('Не удалось сохранить интервал кормления');
@@ -328,18 +315,14 @@ export class FirestoreStore {
     const cleanEmail = email.trim().toLowerCase();
     if (!fId || !cleanEmail) return;
 
-    const familyRef = doc(this.db, 'families', fId);
-    const snap = await getDoc(familyRef);
-    const current: StoredMember[] = snap.exists()
-      ? (snap.data()['members'] as StoredMember[]) || []
-      : [];
-
-    const next = current.filter((m) => m.email.toLowerCase() !== cleanEmail);
+    const next = this.members()
+      .filter((m) => m.email !== cleanEmail)
+      .map((m) => ({ email: m.email, role: m.role }));
     next.push({ email: cleanEmail, role: role.trim() || 'Близкий' });
 
-    await updateDoc(familyRef, {
+    await updateDoc(doc(this.db, 'families', fId), {
       members: next,
-      memberEmails: next.map((m) => m.email.toLowerCase()),
+      memberEmails: next.map((m) => m.email),
     });
   }
 
@@ -348,16 +331,13 @@ export class FirestoreStore {
     const cleanEmail = email.trim().toLowerCase();
     if (!fId || !cleanEmail) return;
 
-    const familyRef = doc(this.db, 'families', fId);
-    const snap = await getDoc(familyRef);
-    if (!snap.exists()) return;
+    const next = this.members()
+      .filter((m) => m.email !== cleanEmail)
+      .map((m) => ({ email: m.email, role: m.role }));
 
-    const current: StoredMember[] = (snap.data()['members'] as StoredMember[]) || [];
-    const next = current.filter((m) => m.email.toLowerCase() !== cleanEmail);
-
-    await updateDoc(familyRef, {
+    await updateDoc(doc(this.db, 'families', fId), {
       members: next,
-      memberEmails: next.map((m) => m.email.toLowerCase()),
+      memberEmails: next.map((m) => m.email),
     });
   }
 
@@ -365,8 +345,7 @@ export class FirestoreStore {
     const fId = this.familyId();
     if (!fId) return;
 
-    const feedingRef = doc(collection(this.db, 'families', fId, 'feedings'));
-    await setDoc(feedingRef, {
+    await setDoc(doc(collection(this.db, 'families', fId, 'feedings')), {
       babyId: baby.id,
       babyName: baby.name,
       volumeMl,
@@ -378,7 +357,6 @@ export class FirestoreStore {
   async deleteRecord(id: string): Promise<void> {
     const fId = this.familyId();
     if (!fId) return;
-
     await deleteDoc(doc(this.db, 'families', fId, 'feedings', id));
   }
 
@@ -387,44 +365,11 @@ export class FirestoreStore {
     if (!fId) return;
 
     try {
-      await updateDoc(doc(this.db, 'families', fId, 'feedings', recordId), {
-        volumeMl,
-      });
+      await updateDoc(doc(this.db, 'families', fId, 'feedings', recordId), { volumeMl });
     } catch (err) {
       this.error.set('Не удалось обновить объём');
       throw err;
     }
-  }
-
-  private updateMembersFromDoc(rawMembers: StoredMember[]): void {
-    const me = this.normalizedUserEmail();
-    const activeEmails = new Set(
-      this.records()
-        .map((r) => (r.createdByEmail || '').toLowerCase().trim())
-        .filter(Boolean),
-    );
-
-    const list: FamilyMember[] = rawMembers.map((row) => {
-      const email = (row.email || '').toLowerCase().trim();
-      const isMe = email === me;
-      return {
-        email,
-        role: row.role && row.role !== 'parent' ? row.role : isMe ? 'Папа' : 'Мама',
-        isCurrentUser: isMe,
-        hasRecords: isMe || activeEmails.has(email),
-      };
-    });
-
-    if (me && !list.some((m) => m.isCurrentUser)) {
-      list.unshift({
-        email: me,
-        role: localStorage.getItem('baby_tracker_role') || 'Папа',
-        isCurrentUser: true,
-        hasRecords: true,
-      });
-    }
-
-    this.members.set(list);
   }
 
   private readSkeletonSlots(): number[] {
@@ -443,32 +388,5 @@ export class FirestoreStore {
 
   private normalizedUserEmail(): string {
     return (this.currentUser()?.email || '').toLowerCase().trim();
-  }
-
-  private mapBaby(id: string, row: Record<string, unknown>, idx: number): BabyConfig {
-    const fb = BABY_PALETTE[idx % BABY_PALETTE.length];
-    return {
-      id,
-      name: String(row['name'] || ''),
-      accentColor: String(row['accentColor'] || fb.accentColor),
-      bgTint: String(row['bgTint'] || fb.bgTint),
-      birthDate: (row['birthDate'] as string | null) ?? null,
-      weightGrams: (row['weightGrams'] as number | null) ?? null,
-    };
-  }
-
-  private mapRecord(id: string, row: Record<string, unknown>): FeedingRecord {
-    const fedAt = String(row['fedAt'] || new Date().toISOString());
-    const d = new Date(fedAt);
-    return {
-      id,
-      timestamp: fedAt,
-      dateDisplay: d.toLocaleDateString('ru-RU'),
-      timeDisplay: d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }),
-      babyId: String(row['babyId'] || ''),
-      babyName: String(row['babyName'] || ''),
-      volumeMl: Number(row['volumeMl'] || 0),
-      createdByEmail: (row['createdByEmail'] as string | null) ?? null,
-    };
   }
 }
