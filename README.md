@@ -57,7 +57,7 @@
 ## 🛠 Технологии и запуск локально
 
 - **Frontend:** Angular 22 (Standalone Components, Signals, OnPush), Angular CDK (Drag & Drop), кастомный UI на SCSS и инлайн-SVG
-- **Backend & Realtime:** Supabase (PostgreSQL, Google OAuth, Row Level Security)
+- **Backend & Realtime:** [Firebase](https://google.com) (Cloud Firestore с офлайн-кэшем IndexedDB, Google Authentication и мгновенная синхронизация через `onSnapshot`)
 - **PWA & CI:** Angular Service Worker (`ngsw`), GitHub Pages + GitHub Actions Auto-Releases
 
 ```bash

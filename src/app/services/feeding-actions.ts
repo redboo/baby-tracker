@@ -1,14 +1,14 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { ConfirmDialogData } from '../components/confirm-dialog/confirm-dialog';
 import { BabyConfig, DEFAULT_BABY_COLOR, DraftBaby, FeedingRecord } from '../models/feeding.model';
-import { SupabaseStore } from './supabase';
+import { FirestoreStore } from './firestore';
 import { ToastStore } from './toast';
 
 const ROLE_KEY = 'baby_tracker_role';
 
 @Injectable({ providedIn: 'root' })
 export class FeedingActionsService {
-  private readonly sheets = inject(SupabaseStore);
+  private readonly sheets = inject(FirestoreStore);
   private readonly toast = inject(ToastStore);
 
   readonly myRole = signal(localStorage.getItem(ROLE_KEY) || 'Папа');

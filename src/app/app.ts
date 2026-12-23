@@ -24,7 +24,7 @@ import {
 } from './models/feeding.model';
 import { FeedingActionsService } from './services/feeding-actions';
 import { FeedingPredictor } from './services/feeding-predictor';
-import { SupabaseStore } from './services/supabase';
+import { FirestoreStore } from './services/firestore';
 import { ThemeService } from './services/theme';
 import { ToastStore } from './services/toast';
 import { formatDuration, MS_PER_DAY, MS_PER_HOUR } from './utils/time.utils';
@@ -56,7 +56,7 @@ const TAB_TITLES: Record<AppTab, string> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App implements OnInit, OnDestroy {
-  readonly sheets = inject(SupabaseStore);
+  readonly sheets = inject(FirestoreStore);
   readonly actions = inject(FeedingActionsService);
   readonly toast = inject(ToastStore);
   readonly theme = inject(ThemeService);
