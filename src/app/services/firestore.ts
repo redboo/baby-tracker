@@ -231,7 +231,17 @@ export class FirestoreStore {
         this.babiesLoaded.set(true);
         this.syncBabiesCount(mapped.length);
       },
-      (err) => this.error.set(`Ошибка загрузки списка детей: ${err.message}`),
+      (err) => {
+        const uid = this.currentUser()?.uid;
+        if (err.code === 'permission-denied' && uid && fId !== uid) {
+          localStorage.removeItem(`baby_tracker_fb_family_${uid}`);
+          this.familyId.set(null);
+          const user = this.currentUser();
+          if (user) void this.onSignIn(user);
+          return;
+        }
+        this.error.set(`Ошибка загрузки списка детей: ${err.message}`);
+      },
     );
 
     this.unsubs = [unsubFamily, unsubBabies];
